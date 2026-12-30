@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+import sys
 import time
 
 from prism import GeminiDecider
@@ -22,6 +23,7 @@ class CachedDecider(GeminiDecider):
         CACHE.mkdir(parents=True, exist_ok=True)
         self._db = sqlite3.connect(CACHE / f"{chat_id}.db", isolation_level=None)
         self._db.execute("CREATE TABLE IF NOT EXISTS d (k TEXT PRIMARY KEY, reply TEXT)")
+        self.failed = 0                            # attempts, also those that worked later
         self.offline, self.asked, self.reused, self.tokens = offline, 0, 0, 0
         self._spent: list[tuple[float, int]] = []
 
@@ -49,8 +51,11 @@ class CachedDecider(GeminiDecider):
             used = reply["usage"]["total_tokens"]
             self._spent.append((time.monotonic(), used))
             self.asked, self.tokens = self.asked + 1, self.tokens + used
-        elif status == 429:
-            time.sleep(15)
+        else:
+            self.failed += 1
+            print(f"decision attempt failed: {status}: {str(reply)[:150]}", file=sys.stderr, flush=True)
+            if status == 429:
+                time.sleep(15)
         return status, reply
 
     def _wait_for(self, size: int) -> None:

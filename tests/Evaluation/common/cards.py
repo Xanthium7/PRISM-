@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import sqlite3
+import sys
 import time
 
 from prism import GeminiCardWriter
@@ -27,6 +28,7 @@ class CachedCards(GeminiCardWriter):
         CACHE.mkdir(parents=True, exist_ok=True)
         self._db = sqlite3.connect(CACHE / f"{chat_id}.db", isolation_level=None)
         self._db.execute("CREATE TABLE IF NOT EXISTS c (k TEXT PRIMARY KEY, reply TEXT)")
+        self.failed = 0                            # attempts, also those that worked later
         self.tries, self.written, self.reused, self.seconds, self.characters = tries, 0, 0, 0.0, 0
 
     def _call_llm(self, prompt: str) -> str:
@@ -42,6 +44,8 @@ class CachedCards(GeminiCardWriter):
                 self._check(reply)
                 break
             except Exception as exc:
+                self.failed += 1
+                print(f"card attempt {n + 1} of {self.tries} failed: {type(exc).__name__}: {str(exc)[:150]}", file=sys.stderr, flush=True)
                 if n == self.tries - 1 or _status(exc) in (400, 401, 402, 403, 404):
                     raise SystemExit(f"Gemini did not write a card: {type(exc).__name__}: {str(exc)[:300]}") from None
                 time.sleep(min(60, 5 * 2 ** n))
