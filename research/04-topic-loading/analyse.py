@@ -81,6 +81,16 @@ def check() -> None:
     print(f"\nRULE: 1 beats old PRISM {one} | 2 not below search {two} | 3 no chat clearly worse {three} -> {'GO' if one and two and three else 'NO'}")
 
 
+def misses() -> None:
+    x = json.loads((DATA / "misses.json").read_text(encoding="utf-8"))
+    print(f"\nMISSED MESSAGES (design, corrected places): {len(x)}, same project as the question {sum(r['same_project'] for r in x)}")
+    low = [r for r in x if r["score"] < 0.1]
+    print(f"  in a topic that is not the best one {sum(r['rank'] > 1 for r in x)}, topic score below 0.10 {len(low)}")
+    print(f"  in the best topic, which did not fit whole {sum(r['rank'] == 1 for r in x)}")
+    print(f"  Gemini Decision with the old loading had it {sum(r['old_loading_had_it'] for r in x)}")
+
+
 if __name__ == "__main__":
     first()
     check()
+    misses()

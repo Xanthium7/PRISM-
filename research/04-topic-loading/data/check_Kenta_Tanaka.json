@@ -1,0 +1,945 @@
+{
+ "chat": "Kenta_Tanaka",
+ "messages": [
+  950,
+  1250
+ ],
+ "tokens": 51664,
+ "topics": [
+  {
+   "size": 8000,
+   "picker": "old picker",
+   "refused": 0,
+   "topics": 6,
+   "one_project_per_topic": 0.5604869928770517,
+   "project_in_one_topic": 0.6900072012538654
+  },
+  {
+   "size": 8000,
+   "picker": "Decision",
+   "refused": 0,
+   "topics": 39,
+   "one_project_per_topic": 0.9761342520904305,
+   "project_in_one_topic": 0.5410259668742322
+  },
+  {
+   "size": 16000,
+   "picker": "old picker",
+   "refused": 0,
+   "topics": 6,
+   "one_project_per_topic": 0.5604869928770517,
+   "project_in_one_topic": 0.6900072012538654
+  },
+  {
+   "size": 16000,
+   "picker": "Decision",
+   "refused": 0,
+   "topics": 39,
+   "one_project_per_topic": 0.9761342520904305,
+   "project_in_one_topic": 0.5410259668742322
+  },
+  {
+   "size": 32000,
+   "picker": "old picker",
+   "refused": 0,
+   "topics": 6,
+   "one_project_per_topic": 0.5604869928770517,
+   "project_in_one_topic": 0.6900072012538654
+  },
+  {
+   "size": 32000,
+   "picker": "Decision",
+   "refused": 0,
+   "topics": 39,
+   "one_project_per_topic": 0.9761342520904305,
+   "project_in_one_topic": 0.5410259668742322
+  }
+ ],
+ "questions": [
+  {
+   "question": "realmem-Kenta_Tanaka-1030",
+   "size": 8000,
+   "history": 15485,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1116",
+   "size": 8000,
+   "history": 29575,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1126",
+   "size": 8000,
+   "history": 31936,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": false,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": false,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1128",
+   "size": 8000,
+   "history": 32099,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": false,
+    "old picker, old loading": false,
+    "Decision, old loading": false,
+    "Decision, whole topics": false
+   },
+   "facts": {
+    "normal": false,
+    "search": false,
+    "old picker, old loading": false,
+    "Decision, old loading": false,
+    "Decision, whole topics": false
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1136",
+   "size": 8000,
+   "history": 34149,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1142",
+   "size": 8000,
+   "history": 34780,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": false,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": false
+   },
+   "facts": {
+    "normal": false,
+    "search": false,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": false
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1156",
+   "size": 8000,
+   "history": 36864,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1158",
+   "size": 8000,
+   "history": 36992,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1160",
+   "size": 8000,
+   "history": 37937,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": false,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": false
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": false
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1182",
+   "size": 8000,
+   "history": 41403,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1192",
+   "size": 8000,
+   "history": 43159,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1206",
+   "size": 8000,
+   "history": 45799,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": false,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": false,
+    "search": false,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1236",
+   "size": 8000,
+   "history": 48509,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1238",
+   "size": 8000,
+   "history": 48650,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1240",
+   "size": 8000,
+   "history": 50170,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1030",
+   "size": 16000,
+   "history": 15485,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1116",
+   "size": 16000,
+   "history": 29575,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1126",
+   "size": 16000,
+   "history": 31936,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1128",
+   "size": 16000,
+   "history": 32099,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": false,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1136",
+   "size": 16000,
+   "history": 34149,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1142",
+   "size": 16000,
+   "history": 34780,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": false,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": false
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": false
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1156",
+   "size": 16000,
+   "history": 36864,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1158",
+   "size": 16000,
+   "history": 36992,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1160",
+   "size": 16000,
+   "history": 37937,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": false
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": false
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1182",
+   "size": 16000,
+   "history": 41403,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1192",
+   "size": 16000,
+   "history": 43159,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1206",
+   "size": 16000,
+   "history": 45799,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1236",
+   "size": 16000,
+   "history": 48509,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1238",
+   "size": 16000,
+   "history": 48650,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1240",
+   "size": 16000,
+   "history": 50170,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1030",
+   "size": 32000,
+   "history": 15485,
+   "after_limit": false,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1116",
+   "size": 32000,
+   "history": 29575,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1126",
+   "size": 32000,
+   "history": 31936,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1128",
+   "size": 32000,
+   "history": 32099,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1136",
+   "size": 32000,
+   "history": 34149,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1142",
+   "size": 32000,
+   "history": 34780,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1156",
+   "size": 32000,
+   "history": 36864,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1158",
+   "size": 32000,
+   "history": 36992,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1160",
+   "size": 32000,
+   "history": 37937,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1182",
+   "size": 32000,
+   "history": 41403,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1192",
+   "size": 32000,
+   "history": 43159,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1206",
+   "size": 32000,
+   "history": 45799,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "old picker, old loading": false,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1236",
+   "size": 32000,
+   "history": 48509,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1238",
+   "size": 32000,
+   "history": 48650,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-1240",
+   "size": 32000,
+   "history": 50170,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "old picker, old loading": true,
+    "Decision, old loading": true,
+    "Decision, whole topics": true
+   }
+  }
+ ],
+ "requests": 149,
+ "request_tokens": 810186,
+ "minutes": 27.5
+}

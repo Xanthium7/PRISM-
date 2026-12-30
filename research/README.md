@@ -11,7 +11,7 @@ Why PRISM works the way it does: what we tested, what we measured and what we de
 | [01](01-topic-picking/report.md) | Using search, not Laya, to find old topics | How should PRISM decide between an old, the same and a new topic? | Done, small set. Laya's follow-up gain was not confirmed by 02 |
 | [02](02-embedding-models/report.md) | Which embedding model does the searching, and whether Laya is needed | MiniLM or EmbeddingGemma, and does Laya add anything, on public conversations? | Done, public data |
 | [03](03-new-or-same-topic/report.md) | The limit that separates the same topic from a new one, and leaving Laya out | Can PRISM spot a clear change of topic, using joined TopiOCQA conversations? | Done. TIAGE (gradual changes) not run yet |
-| [04](04-topic-loading/report.md) | Scoring topics with Gemini Decision and loading whole topics | Is the needed information in the context when the window is full? | On branch `topic-loading`; check test decides |
+| [04](04-topic-loading/report.md) | Scoring topics with Gemini Decision and loading whole topics | Is the needed information in the context when the window is full? | Check test passed: far better than before, equal to plain search. The gain comes from the picker, not from loading whole topics |
 
 ## What each test is good for
 

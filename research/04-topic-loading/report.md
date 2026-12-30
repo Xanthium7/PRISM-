@@ -1,6 +1,6 @@
 # 04: Loading whole topics, picked by Gemini Decision
 
-**Status:** built on branch `topic-loading`, not in `main`. Whether it goes into `main` is decided by the check test and the [rule](rule.md) written before its results.
+**Status:** built on branch `topic-loading`, not in `main`. The check test meets the [rule](rule.md) written before its results, but whole-topic loading itself brought no gain over the old loading order.
 **Question:** when the window is full, does PRISM keep what the user needs if an LLM scores every topic and the best topics are loaded whole?
 
 Every number comes from `python -B research/04-topic-loading/analyse.py`. A question counts as complete when **every** message it needs is in the context. No chat model answers anything, so this measures what the model could see, not whether it would answer correctly.
@@ -80,8 +80,28 @@ What matters is how far a chat overflows the window, not the window alone. The t
 One project should fit in the window. 85% of 32k holds 6 of the 10 projects in these two chats by the end, 85% of 128k holds all of them (the largest has about 46k tokens).
 
 ## Check test
-<!-- CHECK -->
-Running.
+Messages 850 to 1250 of `Lin_Wanyu` and 950 to 1250 of `Kenta_Tanaka`, which were not used to make the design. 44 questions, 35 with corrected places. Only questions asked after the limit are counted.
+
+| Method | 8k | 16k | 32k | All, corrected | All, RealMem's marks |
+|---|---|---|---|---|---|
+| Normal model | 14/35 | 19/35 | 26/30 | 59/100 | 73/124 |
+| Old picker, old loading (PRISM before) | 12/35 | 17/35 | 22/30 | 51/100 | 62/124 |
+| Plain search, 85% | 23/35 | 30/35 | 29/30 | 82/100 | 101/124 |
+| Gemini Decision, old loading | 25/35 | 32/35 | 29/30 | 86/100 | 103/124 |
+| **Gemini Decision, whole topics (the design)** | **25/35** | **28/35** | **30/30** | **83/100** | **102/124** |
+
+*Complete questions / all questions. The size columns use the corrected places. The same questions repeat across sizes, so the 100 are not 100 different questions.*
+
+**Result: the rule is met.**
+- Against PRISM before: 32 more of 100, and no question got worse at any size (sign test: p below 0.01 at every size).
+- Against plain search: 83 to 82, a tie (p 0.34, 0.89 and 0.50). **The design does not show that topics beat plain search.**
+- PRISM before was **worse than a normal model** that drops the oldest messages (51 to 59).
+- **Whole-topic loading did not help.** Gemini Decision with the old loading order was as good or slightly better (86 to 83), mostly at 16k. The gain comes from the picker.
+- Topics: 95% and 98% of a topic's text comes from one project, but only 53% and 54% of a project is in its largest topic.
+
+**Why it missed messages** (`scripts/misses.py`). 19 needed messages were missing, counted over the three sizes. All were in the question's own project. 17 were not in the best-scoring topic, and 15 of the 19 were in a topic scored below 0.10. So the project had been split into several topics, the part with the answer scored low, and higher topics used the space. Gemini Decision with the old loading had 7 of the 19, because it also loads the three best search hits from any topic. The other 2 were in the best topic, which was too big to fit whole.
+
+**Not tested here:** plain search sorted by Gemini Decision, the strongest rival in the first test.
 
 ## Weaknesses
 - Few questions, two chats, both AI-generated.
