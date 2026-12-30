@@ -14,7 +14,7 @@ from common.embed_cache import CachedGemma  # noqa: E402
 from common.methods import PlainSearch, Prism, _end  # noqa: E402
 from first_decider import EXCHANGE, LONG, MODEL, GeminiDecider, _cut  # noqa: E402
 from prism import ContextManager  # noqa: E402
-from prism.deciders.laya_decider import format_topic_card  # noqa: E402
+from prism.models import format_topic_card  # noqa: E402
 
 first_cards()
 GeminiDecider._wait_for = lambda self, size: (_ for _ in ()).throw(SystemExit("an answer is not saved"))

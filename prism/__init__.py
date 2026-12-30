@@ -4,8 +4,6 @@ from .deciders import (
     CardWriter,
     DecisionError,
     GeminiDecider,
-    LayaRouter,
-    LayaSegmenter,
     SearchRouter,
     SearchSegmenter,
     GeminiCardWriter,
@@ -14,13 +12,10 @@ from .deciders import (
     Router,
     SegmentDecision,
     Segmenter,
-    format_topic_card,
-    get_shared_router,
-    reset_shared_router,
 )
 from .embedding import EmbeddingError, GemmaEmbedder
 from .sessions import SessionInfo, SessionManager
-from .models import Message, PageBlock, Topic, TopicCard, estimate_tokens
+from .models import Message, PageBlock, Topic, TopicCard, estimate_tokens, format_topic_card
 from .deciders.rag import ChunkResult, L4Config, LocalRAG
 from .storage import L3, L3Error, L4, L4StorageError, Store, StoreError, conversations, reset_all
 from .storage import (
@@ -57,11 +52,7 @@ __all__ = [
     "SearchRouter",
     "GeminiDecider",
     "DecisionError",
-    "LayaSegmenter",
-    "LayaRouter",
     "format_topic_card",
-    "get_shared_router",
-    "reset_shared_router",
     "LLMCardWriter",
     "GeminiCardWriter",
     "TopicCardOutput",

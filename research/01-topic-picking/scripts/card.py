@@ -1,8 +1,8 @@
 import sys,os,json,re,io; sys.path[:0]=[os.getcwd(),sys.argv[1]]; S=sys.argv[1]
 import numpy as np, lead_data, situ_data
-from tests import laya_eval as E
+from tests import labelled_messages as E
 from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
-from prism.models import TopicCard; from prism.deciders.laya_decider import format_topic_card
+from prism.models import TopicCard; from prism.models import format_topic_card
 ef=DefaultEmbeddingFunction()
 def emb(ts):
     o=[]

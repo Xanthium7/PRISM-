@@ -99,9 +99,9 @@ graph TD
 * **Topic Lifecycle**: Provides `new_topic()`, `close()`, and `reopen()`.
 * **Topic-to-Page Mapping**: `add_page(topic_id, seq)` links each page to its parent topic.
 
-#### How it helps the system & Laya Decider
-* **Helps LayaSegmenter**: Passes `open_topic` and `closed_topics()` to Laya so Laya can compare the incoming user message against the active topic and all closed topics to decide: `continue`, `new`, or `return:<topic_id>`.
-* **Helps LayaRouter**: Gives the router the list of closed topics so it can calculate probabilities of which previous topics need to be retrieved into L1.
+#### How it helps the system & the deciders
+* **Helps the segmenter**: Passes `open_topic` and `closed_topics()` so it can compare the incoming user message against the active topic and all closed topics to decide: `continue`, `new`, or `return:<topic_id>`.
+* **Helps the router**: Gives the router the list of closed topics so it can calculate probabilities of which previous topics need to be retrieved into L1.
 * **Identifies all pages for a topic**: Allows PRISM to easily look up `topic.page_seqs` to bring all pages of a topic from L2 into L1 when returning to that topic.
 
 ---
@@ -144,7 +144,7 @@ graph TD
 
 #### How it helps the system
 * **Fast Cognitive Routing**: This is the **only** text that the Router (such as SearchRouter) and Segmenter inspect to evaluate previous topics.
-* Instead of stuffing thousands of tokens of old chat transcripts into the prompt or running expensive embeddings on raw text, PRISM passes tiny ~100-token `TopicCard`s to Laya, allowing sub-50ms routing decisions with zero context bloat.
+* Instead of stuffing thousands of tokens of old chat transcripts into the prompt or running expensive embeddings on raw text, PRISM passes tiny ~100-token `TopicCard`s to the deciders, allowing routing decisions with zero context bloat.
 
 ---
 
@@ -224,7 +224,7 @@ graph TD
 * `confidence: float`: Probability / confidence score from the decider (e.g. `0.92`).
 
 #### What it does
-* Produced by the `Segmenter` (such as `LayaSegmenter` using `convaiinnovations/laya`).
+* Produced by the `Segmenter` (such as `SearchSegmenter`).
 * Tells `ContextManager` whether to keep appending messages to the current page, or close the current topic and reopen/create a new one.
 
 ---
@@ -236,8 +236,8 @@ graph TD
 * `l1: L1` & `l2: L2`: The two memory tiers.
 * `topics: TopicTable`: The topic catalog and lifecycle coordinator.
 * `page_table: PageTable`: The page location tracker.
-* `segmenter: Segmenter`: Cognitive decider for conversation boundaries (e.g. `LayaSegmenter`).
-* `router: Router`: Cognitive decider for topic relevance scoring (e.g. `LayaRouter`).
+* `segmenter: Segmenter`: Cognitive decider for conversation boundaries (e.g. `SearchSegmenter`).
+* `router: Router`: Cognitive decider for topic relevance scoring (e.g. `SearchRouter`).
 * `card_writer: CardWriter`: LLM component that updates topic cards on close.
 * `_tail: deque[Message]`: Ring buffer of recent messages for deciders to inspect.
 * `_open_seq: int | None`: Sequence ID of the active page currently taking messages.
@@ -259,12 +259,12 @@ Orchestrates the entire PRISM lifecycle on every turn:
 | Data Structure | Primary Role | Key Fields | Who Uses It |
 |:---|:---|:---|:---|
 | **`PageTable`** | Memory address book (MMU) | `_where (seq -> "L1"\|"L2")` | `ContextManager.move()` for instant $O(1)$ page location lookups |
-| **`TopicTable`** | Lifecycle manager for topics | `_topics`, `_open_id`, `_next_id` | `LayaSegmenter`, `LayaRouter`, and `ContextManager` |
+| **`TopicTable`** | Lifecycle manager for topics | `_topics`, `_open_id`, `_next_id` | the segmenter, the router, and `ContextManager` |
 | **`PageBlock`** | Paging & transfer unit | `seq`, `topic_id`, `data`, `is_open`, `tokens` | L1, L2, and LLM prompt rendering |
 | **`TopicCard`** | Semantic index card of topic | `label`, `description`, `key_facts`, `entities`, `covered_through` | Router and Segmenter (avoids reading full conversation) |
 | **`Topic`** | Thread grouping | `id`, `card`, `page_seqs`, `is_open` | `TopicTable` to link pages to a topic across interruptions |
 | **`Message`** | Atomic chat utterance | `role`, `content`, `tokens` | `PageBlock` and LLM prompt |
 | **`L1`** | Hot prompt cache (RAM) | `max_tokens`, `high_water`, `low_water`, `_pages` | LLM prompt generator and active conversation buffer |
 | **`L2`** | Cold archival storage (Disk) | `_pages` | Holds evicted pages safely until recalled |
-| **`SegmentDecision`** | Boundary classification | `action ("continue"\|"return"\|"new")`, `topic_id`, `confidence` | Returned by Laya to guide topic transitions |
+| **`SegmentDecision`** | Boundary classification | `action ("continue"\|"return"\|"new")`, `topic_id`, `confidence` | Returned by the segmenter to guide topic transitions |
 | **`ContextManager`** | Master coordinator (OS Kernel) | `l1`, `l2`, `topics`, `page_table`, deciders | Application entry point (`prepare_context`, `record_reply`) |

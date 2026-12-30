@@ -13,9 +13,8 @@ from __future__ import annotations
 import os
 import time
 
-from ..models import Message, Topic
+from ..models import Message, Topic, format_topic_card
 from .interfaces import SegmentDecision
-from .laya_decider import format_topic_card
 
 URL = "https://generativelanguage.googleapis.com/v1beta/decisions"
 MODEL = "gemini-decision-2"

@@ -40,11 +40,6 @@ from prism import (ContextManager, L1, L1FullError, L2,
                    Message, PageBlock, PageTable, SegmentDecision, TopicTable)
 from prism.deciders import (
     LLMCardWriter,
-    LayaRouter,
-    LayaSegmenter,
-    format_topic_card,
-    get_shared_router,
-    reset_shared_router,
 )
 from prism.models import Topic, TopicCard
 from tests.keywords import KeywordCardWriter, KeywordRouter, KeywordSegmenter
@@ -327,23 +322,6 @@ class SpyCardWriter:
     def write(self, old_card, pages):
         self.calls.append(dict(pages=[p.seq for p in pages], old_covered=old_card.covered_through if old_card else None))
         return self.inner.write(old_card, pages)
-
-
-def noul(p):
-    """One yes/no answer in the exact shape the real Laya model returns."""
-    return dict(type="noul", noul=p, confidence=max(p, 1 - p), answer_confidence=max(p, 1 - p),
-                action=dict(act_probability=1.0))
-
-
-class MockLayaRouter:
-    """Stands in for laya.Router. scores: {question id: probability}; unlisted questions score 0. Records calls."""
-
-    def __init__(self, scores=None):
-        self.scores, self.calls = scores or {}, []
-
-    def predict(self, state, questions, **kw):
-        self.calls.append(dict(state=state, questions=questions, kwargs=kw))
-        return {"answers": {q: noul(self.scores.get(q, 0.0)) for q in questions}, "routing": {"model": "english"}}
 
 
 class Harness:
@@ -1059,62 +1037,6 @@ class TestDeciders(PrismCase):
                                env={**os.environ, "PYTHONHASHSEED": seed}).stdout for seed in ("1", "2", "3")}
         self.eq(len(runs), 1, "every run writes the same card")
 
-    def test_D4_LayaSegmenter_decision_rules(self):
-        """LayaSegmenter: return if a closed topic wins, else continue if it is a follow-up, else new."""
-        from unittest.mock import patch
-        op = topic_with(3, "python decorators", open_=True)
-        closed = [topic_with(1, "goa trip"), topic_with(2, "quantum")]
-        msg = Message("user", "hello")
-
-        recent = [Message("user", "older topic"), Message("user", "what is a closure"), Message("assistant", "a function")]
-
-        def run(open_, t1=0.0, t2=0.0, follow=0.0, recent=recent, **kw):
-            reset_shared_router()
-            mock = MockLayaRouter({"open": open_, "topic_1": t1, "topic_2": t2, "follow_up": follow})
-            with patch("prism.deciders.laya_decider._get_laya_router", return_value=mock):
-                d = LayaSegmenter(**kw).decide(op, closed, recent, msg)
-            return (d.action, d.topic_id), mock
-
-        got, mock = run(0.6, follow=0.9)
-        self.eq(got, ("continue", None), "a follow-up: continue")
-        self.eq(sorted(mock.calls[0]["questions"]), ["open", "topic_1", "topic_2"], "one question for the open topic and one per closed topic")
-        self.eq(mock.calls[0]["state"], "user: hello", "for topics, Laya is shown only the new message")
-        self.eq(mock.calls[1]["state"], {"current_conversation": "user: what is a closure\nassistant: a function", "new_message": "hello"},
-                "for the follow-up, it is shown the latest exchange and the new message")
-        self.eq(len(mock.calls), 2, "two calls in total")
-        got, mock = run(0.1, t1=0.4, t2=0.7, follow=0.9)
-        self.eq((got, len(mock.calls)), (("return", 2), 1), "the best closed topic wins: return to topic 2, no second call")
-        self.eq(run(0.8, t2=0.7, follow=0.9)[0], ("continue", None), "a closed topic below the open one is not a return")
-        self.eq(run(0.7, t2=0.7, follow=0.9)[0], ("continue", None), "a tie is not a return")
-        self.eq(run(0.9, follow=0.01)[0], ("new", None), "not a return and not a follow-up: new topic")
-        self.eq(run(0.0, recent=[])[0], ("continue", None), "no recent messages to compare with: stay on the topic")
-        limits = dict(return_threshold=0.5, continue_threshold=0.2)
-        self.eq(run(0.0, t1=0.50, **limits)[0], ("return", 1), "exactly return_threshold: return")
-        self.eq(run(0.0, t1=0.49, **limits)[0], ("new", None), "just below return_threshold: new")
-        self.eq(run(0.0, follow=0.20, **limits)[0], ("continue", None), "exactly continue_threshold: continue")
-        self.eq(run(0.0, follow=0.19, **limits)[0], ("new", None), "just below continue_threshold: new")
-        self.eq(LayaSegmenter().decide(None, closed, [], msg).action, "new", "no open topic: new (no Laya call needed)")
-
-    def test_D5_LayaRouter_builds_one_question_per_topic(self):
-        """LayaRouter asks one noul question per closed topic and returns their probabilities."""
-        from unittest.mock import patch
-        topics = [topic_with(1, "goa trip", ["likes beaches"]), topic_with(4, "quantum")]
-        reset_shared_router()
-        mock = MockLayaRouter({"topic_1": 0.9, "topic_4": 0.1})
-        with patch("prism.deciders.laya_decider._get_laya_router", return_value=mock):
-            out = LayaRouter().score(topics, [Message("user", "before")], Message("user", "which beach"))
-        self.eq(out, {1: 0.9, 4: 0.1}, "returns {topic_id: probability}")
-        qs = mock.calls[0]["questions"]
-        self.eq(sorted(qs.keys()), ["topic_1", "topic_4"], "one noul question per topic with key topic_<id>")
-        self.check(qs["topic_1"]["type"] == "noul", "question type is noul")
-        self.check("likes beaches" in qs["topic_1"]["instructions"], "the instructions include the topic card text")
-        self.eq(len(mock.calls), 1, "all topics are asked in ONE call")
-        reset_shared_router()
-        mock2 = MockLayaRouter({})
-        with patch("prism.deciders.laya_decider._get_laya_router", return_value=mock2):
-            self.eq(LayaRouter().score([], [], Message("user", "x")), {}, "no topics: empty result")
-        self.eq(mock2.calls, [], "and Laya is not called")
-
     def test_D6_LLMCardWriter_prompt_and_parsing(self):
         """LLMCardWriter builds the prompt from the old card and new pages and parses the JSON reply."""
         seen = {}
@@ -1142,156 +1064,6 @@ class TestDeciders(PrismCase):
         with patch.dict(os.environ):
             os.environ.pop("GEMINI_API_KEY", None)       # never let this test reach the real API
             self.raises(NotImplementedError, lambda: LLMCardWriter()._call_llm("p"), "without an API key _call_llm raises NotImplementedError")
-
-
-# ══════════════════════════════════════════════════════════════════ L: Laya System-One layer
-
-class TestLayaLayer(PrismCase):
-
-    def test_L1_Laya_exported_recycled_router(self):
-        """get_shared_router returns a singleton, resets cleanly, and is importable as router."""
-        from unittest.mock import patch, MagicMock
-        import prism.deciders.laya_decider as ld
-
-        reset_shared_router()
-        mock_sdk = MagicMock()
-        with patch("laya.Router", return_value=mock_sdk):
-            r1 = get_shared_router()
-            r2 = get_shared_router()
-            self.check(r1 is r2, "get_shared_router returns the same cached instance")
-            self.check(r1 is mock_sdk, "instance matches the underlying Router")
-            self.check(ld.router is r1, "module-level 'router' property resolves to shared router")
-            self.check(ld.shared_router is r1, "module-level 'shared_router' resolves to shared router")
-
-        reset_shared_router()
-        self.check(ld._laya_router is None, "reset_shared_router clears the singleton instance")
-
-    def test_L2_Laya_topic_card_formatting_in_criteria(self):
-        """format_topic_card formats topic card content and appears in choice/noul questions."""
-        from unittest.mock import patch
-        card = TopicCard(
-            label="Billing & Duplicate Charge",
-            description="User was billed twice for March on invoice #4411",
-            key_facts=["Charged twice on March 3 ($120)", "Customer requested refund"],
-            entities=["invoice #4411", "$120", "March"],
-        )
-        formatted = format_topic_card(card)
-        self.check("Billing & Duplicate Charge" in formatted, "formatted text includes label")
-        self.check("Summary: User was billed twice" in formatted, "formatted text includes summary description")
-        self.check("Key facts: Charged twice" in formatted, "formatted text includes key facts")
-        self.check("Entities: invoice #4411" in formatted, "formatted text includes entities")
-
-        reset_shared_router()
-        open_t = Topic(id=1, card=card, page_seqs=[0], is_open=True)
-        closed_card = TopicCard(label="Auth Bug", description="Token expiry", key_facts=["JWT 5m"])
-        closed_t = Topic(id=2, card=closed_card, page_seqs=[1], is_open=False)
-
-        mock = MockLayaRouter({"open": 0.9, "follow_up": 0.9})
-        recent = [Message("user", "old topic question"), Message("assistant", "old topic answer"),
-                  Message("user", "please refund me"), Message("assistant", "refund started")]
-        with patch("prism.deciders.laya_decider._get_laya_router", return_value=mock):
-            decision = LayaSegmenter().decide(open_t, [closed_t], recent, Message("user", "how is the refund going?"))
-
-        self.eq(decision.action, "continue", "decide returns continue")
-        asked = {q: v["instructions"] for q, v in mock.calls[0]["questions"].items()}
-        self.check("Billing & Duplicate Charge" in asked["open"], "the open topic's question has its card")
-        self.check("please refund me" in asked["open"] and "refund started" in asked["open"], "and its latest exchange")
-        self.check("old topic" not in asked["open"], "but not older messages, which may belong to another topic")
-        self.check("Auth Bug" in asked["topic_2"] and "Token expiry" in asked["topic_2"], "the closed topic's question has its card")
-
-    def test_L3_Laya_scores_are_shared_within_a_turn(self):
-        """The router reuses the segmenter's answers for the same message, and never reuses them for another."""
-        from unittest.mock import patch
-        open_t = topic_with(3, "Kerala trip", open_=True)
-        closed = [topic_with(1, "Billing"), topic_with(2, "Auth")]
-        reset_shared_router()
-        mock = MockLayaRouter({"open": 0.1, "topic_1": 0.9, "topic_2": 0.2, "topic_3": 0.3})
-        with patch("prism.deciders.laya_decider._get_laya_router", return_value=mock):
-            msg = Message("user", "check invoice #4411")
-            recent = [Message("user", "book the houseboat")]
-            self.eq(LayaSegmenter().decide(open_t, closed, recent, msg).topic_id, 1, "returns to topic 1")
-            self.eq(LayaRouter().score(closed, [], msg), {1: 0.9, 2: 0.2}, "the router gives the same scores")
-            self.eq(len(mock.calls), 1, "without asking Laya again")
-            LayaRouter().score([closed[1], open_t], [], msg)
-            self.eq(sorted(mock.calls[1]["questions"]), ["topic_3"], "a topic that just closed is the only new question")
-            closed[1].card = TopicCard(label="Auth, now fixed")
-            LayaRouter().score(closed, [], msg)
-            self.eq(sorted(mock.calls[2]["questions"]), ["topic_2"], "a rewritten card is asked about again")
-            mock.scores["topic_1"] = 0.0
-            self.eq(LayaRouter().score(closed, [], Message("user", "something else"))[1], 0.0, "a different message gets fresh scores")
-        reset_shared_router()
-
-    def test_L4_LayaRouter_noul_topic_relevance_batching(self):
-        """LayaRouter batches all closed topics into one predict call with noul questions."""
-        from unittest.mock import patch
-        topics = [
-            Topic(id=1, card=TopicCard(label="Billing", description="Invoice issue", key_facts=["invoice #4411"]), page_seqs=[0], is_open=False),
-            Topic(id=2, card=TopicCard(label="Auth Bug", description="Login loop"), page_seqs=[1], is_open=False),
-            Topic(id=3, card=TopicCard(label="Kerala Vacation", description="Houseboat"), page_seqs=[2], is_open=False),
-        ]
-        reset_shared_router()
-        mock = MockLayaRouter({
-            "topic_1": 0.89,
-            "topic_2": 0.12,
-            "topic_3": 0.04,
-        })
-        with patch("prism.deciders.laya_decider._get_laya_router", return_value=mock):
-            scores = LayaRouter().score(topics, [Message("user", "hello")], Message("user", "what about the refund on invoice 4411?"))
-
-        self.eq(len(mock.calls), 1, "all 3 topics scored in exactly ONE forward pass")
-        self.eq(scores, {1: 0.89, 2: 0.12, 3: 0.04}, "probabilities correctly returned per topic id")
-
-        qs = mock.calls[0]["questions"]
-        self.check(all(qs[f"topic_{t.id}"]["type"] == "noul" for t in topics), "all questions are type: noul")
-        self.check("invoice #4411" in qs["topic_1"]["instructions"], "topic 1 instructions include its key facts")
-        self.check("Login loop" in qs["topic_2"]["instructions"], "topic 2 instructions include its description")
-
-        reset_shared_router()
-        mock_empty = MockLayaRouter({})
-        with patch("prism.deciders.laya_decider._get_laya_router", return_value=mock_empty):
-            self.eq(LayaRouter().score([], [], Message("user", "test")), {}, "empty topics -> empty dict")
-        self.eq(len(mock_empty.calls), 0, "no predict call made when topics list is empty")
-
-    def test_L5_Laya_integrated_ContextManager_pipeline(self):
-        """ContextManager with LayaSegmenter and LayaRouter handles multi-turn transitions and page migration."""
-        from unittest.mock import patch, MagicMock
-
-        def predict(state, questions, **kwargs):
-            """Scores depend on the words, so the test does not script the decisions."""
-            def score(text):
-                about = "billing" if "invoice" in text else "auth" if "auth" in text else ""
-                message = state["new_message"] if isinstance(state, dict) else state
-                asked = "billing" if "refund" in message or "invoice" in message else "auth"
-                return 0.9 if about == asked else 0.02
-            return {"answers": {q: noul(score(state["current_conversation"] if q == "follow_up" else v["instructions"])) for q, v in questions.items()}, "routing": {"model": "english"}}
-
-        reset_shared_router()
-        mock_router = MagicMock()
-        mock_router.predict = predict
-
-        with patch("prism.deciders.laya_decider._get_laya_router", return_value=mock_router):
-            h = self.mk(max_tokens=120, high=0.5, low=0.3, protect_recent_pages=1,
-                        seg=LayaSegmenter(), rt=LayaRouter(), label="Laya pipeline")
-
-            # Turn 1: Billing (first message auto-opens Topic 1)
-            h.turn(tok(20, "I was charged twice for March on invoice #4411"), tok(15, "Looking into invoice #4411"))
-            self.eq(h.mgr.open_topic_id, 1, "turn 1: Topic 1 is open")
-            self.eq(h.mgr.page_table.where(0), "L1", "turn 1: page 0 is in L1")
-
-            # Turn 2: Same topic follow-up
-            h.turn(tok(10, "Please process the $120 refund"), tok(10, "Refund requested"))
-            self.eq(h.mgr.open_topic_id, 1, "turn 2: Topic 1 remains open")
-
-            # Turn 3: New topic (Auth) - watermark triggers demotion of page 0 to L2
-            h.turn(tok(25, "Now help me fix the auth token expiry bug"), tok(15, "Checking auth.py"))
-            self.eq(h.mgr.open_topic_id, 2, "turn 3: Topic 2 is now open")
-            self.check(not h.mgr.topics.get(1).is_open, "turn 3: Topic 1 is closed")
-            self.eq(h.mgr.page_table.where(0), "L2", "turn 3: page 0 was demoted to L2 due to watermarks")
-
-            # Turn 4: Return to billing topic -> page 0 restored to L1
-            h.turn(tok(10, "Did the refund for invoice #4411 process?"), tok(10, "Yes refund completed"))
-            self.eq(h.mgr.open_topic_id, 1, "turn 4: Topic 1 reopened")
-            self.eq(h.mgr.page_table.where(0), "L1", "turn 4: page 0 was brought back into L1 from L2")
 
 
 # ══════════════════════════════════════════════════════════════════ E: end to end

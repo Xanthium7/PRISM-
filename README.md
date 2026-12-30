@@ -30,7 +30,7 @@
    - [SegmentDecision & Segmenter Protocol](#segmentdecision--segmenter-protocol)
    - [Segmenters](#segmenters)
    - [SearchSegmenter, SearchRouter & TopicIndex (used by the chat)](#searchsegmenter-and-searchrouter-used-by-the-chat)
-   - [Router Protocol & LayaRouter](#router-protocol--layarouter)
+   - [Router Protocol](#router-protocol)
    - [CardWriter Protocol & LLMCardWriter](#cardwriter-protocol--llmcardwriter)
 6. [Orchestrator: ContextManager (`prism.context_manager`)](#6-orchestrator-contextmanager-prismcontext_manager)
    - [Class Responsibilities & State Attributes](#class-responsibilities--state-attributes)
@@ -58,8 +58,8 @@ The full record, with data, scripts and weaknesses, is in [`research/`](research
 | Finding an old topic | EmbeddingGemma compares the message with topic cards | Found the right old topic more often than Laya |
 | Finding old pages (L3) | EmbeddingGemma | Found all the needed chats more often than MiniLM |
 | Same or new topic | EmbeddingGemma | Better than Laya and MiniLM when the subject clearly changes |
-| Laya | Off, kept for comparison (`--laya`) | Adding it to Gemma gave no clear gain |
-| MiniLM | Lighter option for L3 (`--laya` uses it) | About equal at ranking one topic, faster on longer text |
+| Laya | Removed on 2026-12-30 | Adding it to Gemma gave no clear gain |
+| MiniLM | Lighter option for L3 (`L3()` without an embedder) | About equal at ranking one topic, faster on longer text |
 
 **Finding an old topic.** TopiOCQA, 126 messages that return to an old topic ([experiment 02](research/02-embedding-models/report.md)):
 
@@ -540,7 +540,7 @@ Defined in `prism/storage/l3.py`. L3 is a search index over the original text of
 - **Whole topics instead** (`load_by_topic=True`, used by `chat.py --decision`, experimental): Gemini Decision scores every topic by whether it can answer the message. The 3 best search hits from any topic are loaded first, then all pages of the best topic, then of the next, until L1 is full. The lowest topic leaves first. Nothing is loaded while every page is still in L1. See `research/04-topic-loading/report.md`.
 - **Filling the space**: these pages may fill L1 up to `high_water` (85%). Until 2026-12-30 steps 2 to 4 could use only 35%, which left matching pages out: see `tests/Evaluation/`. `retrieval_budget` sets a lower limit if you want one.
 - **Latest messages**: the pages holding the last 4 messages stay in L1 whatever the search finds, unless together they are over 35% of L1.
-- **Long messages**: a message over 1,000 characters (300 tokens with Laya) is not used to pick a topic. The topic stays the same and the L3 search looks for old pages. The search handles a long message in pieces.
+- **Long messages**: a message over 1,000 characters is not used to pick a topic. The topic stays the same and the L3 search looks for old pages. The search handles a long message in pieces.
 - **Bare follow-ups**: with L3 on, messages like "continue" or "ok go on" skip segmentation, routing and search. They keep the pages of the last turn and bring in nothing new.
 - An L3 error is written to `events` and never fails the turn.
 
@@ -585,7 +585,7 @@ sessions.delete(chat_id)                      # keeps a backup
 - Always use the manager returned by `create` or `open`. The previous one is closed and refuses messages, so record a reply before switching.
 - Without a title, a chat is listed by its first message.
 
-Try it: `python chat.py`. It uses EmbeddingGemma, which you download once with `python -m prism.embedding`. Gemini writes the topic cards, so `GEMINI_API_KEY` is needed and **your messages are sent to Google**, also without `--gemini`. Add `--gemini` for real replies, `--laya` for Laya, or `--decision` for Gemini Decision. Tests: `python -B -m unittest tests.test_sessions`.
+Try it: `python chat.py`. It uses EmbeddingGemma, which you download once with `python -m prism.embedding`. Gemini writes the topic cards, so `GEMINI_API_KEY` is needed and **your messages are sent to Google**, also without `--gemini`. Add `--gemini` for real replies, or `--decision` for Gemini Decision. Tests: `python -B -m unittest tests.test_sessions`.
 
 ---
 
@@ -668,16 +668,6 @@ classDiagram
         <<Protocol>>
         +write(old_card, pages) TopicCard
     }
-    class LayaSegmenter {
-        +float return_threshold
-        +float continue_threshold
-        +str model
-        +decide(...) SegmentDecision
-    }
-    class LayaRouter {
-        +str model
-        +score(...) dict~int, float~
-    }
     class SearchSegmenter {
         +TopicIndex index
         +float return_threshold
@@ -692,9 +682,7 @@ classDiagram
         +write(...) TopicCard
         +_call_llm(prompt) str
     }
-    Segmenter <|.. LayaSegmenter
     Segmenter <|.. SearchSegmenter
-    Router <|.. LayaRouter
     Router <|.. SearchRouter
     CardWriter <|.. LLMCardWriter
 ```
@@ -748,16 +736,9 @@ manager = ContextManager(..., segmenter=SearchSegmenter(index), router=SearchRou
 
 `SearchRouter` returns the similarities as scores. Use it with `needed_threshold=0.25`. The limits only fit EmbeddingGemma. The tests behind them are in [`research/`](research/README.md).
 
-#### `LayaSegmenter`
-Defined in `prism/deciders/laya_decider.py`. Uses the Laya model (`convaiinnovations/laya`) to answer yes/no (`noul`) questions:
-1. Asks how likely the new message is to need each topic, open and closed. If the best closed topic reaches `return_threshold (0.4)` and beats the open topic, emits `return`.
-2. Otherwise asks whether the message is a follow-up to the latest exchange. At or above `continue_threshold (0.06)` it emits `continue`, below it `new`.
-
-The thresholds were chosen on the "tune" messages in `tests/laya_eval.py`. Run that file to measure accuracy again after any change.
-
 ---
 
-### `Router` Protocol & `LayaRouter`
+### `Router` Protocol
 Defined in [`prism/deciders/interfaces.py:L28-L37`](file:///d:/Projects/PRISM/files/prism/deciders/interfaces.py#L28-L37).
 
 #### `Router` Signature
@@ -771,11 +752,6 @@ class Router(Protocol):
     ) -> dict[int, float]: ...
 ```
 Returns a mapping of `{topic_id: probability_needed}` where probability is between `0.0` and `1.0`. Any topic scoring `>= needed_threshold` (default `0.5`) is deemed **wanted**, causing its pages to be pulled from `L2` into `L1`.
-
-#### `LayaRouter`
-Defined in `prism/deciders/laya_decider.py`. Returns `{topic_id: probability}` for the closed topics, reusing the segmenter's answers from the same turn. Use it with `needed_threshold=0.4`.
-
-On a CPU, Laya takes roughly a second per topic for each message. A GPU is much faster.
 
 ---
 

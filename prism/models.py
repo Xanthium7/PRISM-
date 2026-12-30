@@ -50,6 +50,18 @@ class TopicCard:
         return " | ".join(p for p in parts if p)
 
 
+def format_topic_card(card: TopicCard) -> str:
+    """The card as one line of text, for the model that picks topics and for the topic search."""
+    parts = [card.label]
+    if card.description:
+        parts.append(f"Summary: {card.description}")
+    if card.key_facts:
+        parts.append("Key facts: " + "; ".join(card.key_facts))
+    if card.entities:
+        parts.append("Entities: " + ", ".join(card.entities))
+    return " | ".join(parts)
+
+
 @dataclass
 class Topic:
     id: int

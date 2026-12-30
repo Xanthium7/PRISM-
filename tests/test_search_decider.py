@@ -13,6 +13,8 @@ import numpy as np
 from prism import (ContextManager, EmbeddingError, GemmaEmbedder, L1, L2, L3, Message, PageTable,
                    SearchRouter, SearchSegmenter, SessionManager, Store, Topic, TopicCard, TopicIndex, TopicTable, reset_all)
 from prism import chat, embedding
+from prism.deciders.search_decider import _latest_exchange
+from prism.models import TopicCard, format_topic_card
 from tests.keywords import KeywordCardWriter
 from tests.test_l3 import page, words_embedder
 
@@ -96,6 +98,16 @@ class SegmenterTests(unittest.TestCase):
         SearchSegmenter(TopicIndex(model)).decide(topic(1, "boats"), [], recent, Message("user", "tent"))
         self.assertIn("user: new boat\nassistant: yes", model.documents)
         self.assertNotIn("tent", " ".join(model.documents))
+
+    def test_long_messages_of_the_exchange_are_cut(self):
+        long = _latest_exchange([Message("user", "x" * 5000), Message("assistant", "short")])
+        self.assertEqual([len(m.content) for m in long], [400, 5])
+        self.assertEqual(_latest_exchange([]), [])
+
+    def test_a_card_as_text(self):
+        card = TopicCard("Refund", "Charged twice.", ["$120", "March"], ["Stripe"])
+        self.assertEqual(format_topic_card(card), "Refund | Summary: Charged twice. | Key facts: $120; March | Entities: Stripe")
+        self.assertEqual(format_topic_card(TopicCard("Refund")), "Refund")
 
 
 class RouterTests(unittest.TestCase):
@@ -392,7 +404,6 @@ class EmbedderTests(unittest.TestCase):
         self.assertIs(made["topic_index"].embedder, model)
         self.assertTrue(seg.index is made["router"].index is made["topic_index"], "one index for the whole chat")
         self.assertEqual((seg.return_threshold, seg.stay_threshold, limits["needed_threshold"]), (0.25, 0.14, 0.25))
-        self.assertIsNone(chat.deciders("laya")[0])
 
     def test_chat_needs_a_key_for_the_topic_cards(self):
         with patch("sys.argv", ["chat.py"]), patch.object(chat, "GeminiCardWriter") as writer:

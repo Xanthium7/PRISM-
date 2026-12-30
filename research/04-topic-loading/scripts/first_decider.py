@@ -18,7 +18,7 @@ import time
 import httpx
 
 from prism import SegmentDecision
-from prism.deciders.laya_decider import format_topic_card
+from prism.models import format_topic_card
 
 from common.data import ROOT
 

@@ -9,9 +9,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..models import Message, Topic
+from ..models import Message, Topic, format_topic_card
 from .interfaces import SegmentDecision
-from .laya_decider import _latest_exchange, format_topic_card
 
 if TYPE_CHECKING:
     from ..storage.topic_index import TopicIndex
@@ -20,6 +19,14 @@ RETURN_THRESHOLD = 0.25
 STAY_THRESHOLD = 0.14
 # A longer message is usually pasted text. Its score says little about what the user wants.
 MAX_MESSAGE_CHARS = 1000
+MAX_EXCHANGE_CHARS = 400     # per message, when describing the current topic
+
+
+def _latest_exchange(recent: list[Message]) -> list[Message]:
+    """The last user message and what followed it. Older messages in the window are left
+    out, because they may belong to the previous topic."""
+    start = max((i for i, m in enumerate(recent) if m.role == "user"), default=0)
+    return [Message(m.role, m.content[:MAX_EXCHANGE_CHARS]) for m in recent[start:]]
 
 
 class SearchSegmenter:

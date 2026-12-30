@@ -3,7 +3,7 @@ import numpy as np, importlib
 from prism.models import *; from prism.storage.l3 import _chunk_page
 from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
 import lead_data, situ_data
-from tests import laya_eval as E
+from tests import labelled_messages as E
 ef=DefaultEmbeddingFunction()
 def emb(ts):
     out=[]

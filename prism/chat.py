@@ -3,7 +3,6 @@
     python chat.py             no replies: shows what PRISM would send to a model
     python chat.py --gemini    replies from Gemini
     python chat.py --decision  Gemini Decision picks the topics and loads whole topics (experimental)
-    python chat.py --laya      Laya decides the topics, search by MiniLM (kept for comparison)
     python chat.py --no-l3     without L3 search
 
 Gemini always writes the topic cards, so GEMINI_API_KEY is needed and your messages are sent to Google.
@@ -23,7 +22,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from prism import (  # noqa: E402
     ContextManager, EmbeddingError, GeminiCardWriter, GeminiDecider, GemmaEmbedder,
-    L1, L1FullError, L2, LayaRouter, LayaSegmenter, PageTable, SearchRouter, SearchSegmenter, SessionManager,
+    L1, L1FullError, L2, PageTable, SearchRouter, SearchSegmenter, SessionManager,
     StoreError, TopicIndex, TopicTable)
 
 HELP = """Type a message, or:
@@ -168,8 +167,6 @@ class Chat:
 
 def deciders(kind: str) -> tuple:
     """(embedder for L3, function that makes the parts of one chat, limits). The limits belong to the model."""
-    if kind == "laya":
-        return None, lambda store: {"segmenter": LayaSegmenter(), "router": LayaRouter()}, {"needed_threshold": 0.4}
     gemma = GemmaEmbedder()
     try:
         gemma.embed_query(["ready?"])              # load it now, so a missing model is noticed at the start
@@ -192,9 +189,7 @@ def deciders(kind: str) -> tuple:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Chat with PRISM in the terminal")
     parser.add_argument("--gemini", action="store_true", help="Replies from Gemini")
-    how = parser.add_mutually_exclusive_group()
-    how.add_argument("--laya", action="store_true", help="Pick topics with Laya, without EmbeddingGemma")
-    how.add_argument("--decision", action="store_true", help="Pick topics with Gemini Decision (sends them to Google)")
+    parser.add_argument("--decision", action="store_true", help="Pick topics with Gemini Decision (sends them to Google)")
     parser.add_argument("--no-l3", action="store_true", help="Do not search old pages")
     parser.add_argument("--l1", type=int, default=1000, help="Size of L1 in tokens (default 1000)")
     args = parser.parse_args()
@@ -204,7 +199,7 @@ def main() -> None:
     writer = GeminiCardWriter()
     if not writer.api_key:
         raise SystemExit("Set GEMINI_API_KEY, for example in a .env file. Gemini writes the topic cards.")
-    kind = "decision" if args.decision else "laya" if args.laya else "gemma"
+    kind = "decision" if args.decision else "gemma"
     embedder, parts, limits = deciders(kind)
 
     def build(store, l3):

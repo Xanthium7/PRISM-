@@ -38,7 +38,6 @@ prism/
     interfaces.py    — Segmenter, Router, CardWriter (Protocols) + SegmentDecision
     search_decider.py — SearchSegmenter, SearchRouter (EmbeddingGemma; what the chat uses)
     gemini_decider.py — GeminiDecider: segmenter and router in one, used with load_by_topic=True (experimental, needs GEMINI_API_KEY)
-    laya_decider.py  — LayaSegmenter, LayaRouter (kept for comparison)
     llm.py           — LLMCardWriter, GeminiCardWriter (topic cards written by Gemini)
 tests/
   fulltest.py        — 42 tests, 229 assertions, streaming markdown report
@@ -155,7 +154,7 @@ Running the test suite generates two report artifacts:
 | **P: Demotion Pressure**| P1–P6 | 35 | Pipeline step 5: high-water (85%) triggers demotion down to low-water (70%), recent page protection, victim selection (score ascending, age descending). |
 | **T: Turn Handling** | T1–T6 | 19 | Assistant replies & tool results append to open page, survivor pages, reply reserve pre-allocation, oversized message rejection. |
 | **C: Card Lifecycle** | C1–C2 | 7 | Incremental card updates (pages newer than `covered_through`), closing topics whose pages reside in L2. |
-| **D: Decider Protocols**| D1–D6 | 40 | Unit tests for keyword heuristics (D1–D3), Laya decision rules & questions (D4–D5), LLM card writer prompt & JSON parsing (D6). |
+| **D: Decider Protocols**| D1–D3, D6 | | Unit tests for the keyword stand-ins (D1–D3), LLM card writer prompt & JSON parsing (D6). |
 | **E: End-to-End & Fuzz**| E1–E2 | 12 | Realistic 6-turn multi-topic dialog with keyword deciders (E1); 8-seed × 120-turn (960 turns total) fuzz testing ensuring all 11 invariants hold (E2). |
 
 ---

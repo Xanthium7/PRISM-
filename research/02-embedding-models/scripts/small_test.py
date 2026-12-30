@@ -18,8 +18,8 @@ ef=DefaultEmbeddingFunction()
 def mini(ts):
     a=np.concatenate([np.array(ef(ts[i:i+64])) for i in range(0,len(ts),64)]); return a/np.linalg.norm(a,axis=1,keepdims=True)
 import lead_data,situ_data
-from tests import laya_eval as E
-from prism.models import TopicCard; from prism.deciders.laya_decider import format_topic_card
+from tests import labelled_messages as E
+from prism.models import TopicCard; from prism.models import format_topic_card
 D=re.search(r'D="""(.*?)"""',io.open(S+"/scale.py",encoding="utf-8").read(),re.S)[1].split("|"); D=[(D[i],D[i+1]) for i in range(0,len(D),2)][:80]
 card={}
 for TT in(lead_data.T,E.TOPICS,situ_data.T):

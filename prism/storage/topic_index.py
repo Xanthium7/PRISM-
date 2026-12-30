@@ -13,8 +13,7 @@ import logging
 import uuid
 from typing import Any, Iterable, Sequence
 
-from ..deciders.laya_decider import format_topic_card
-from ..models import Topic, TopicCard
+from ..models import Topic, TopicCard, format_topic_card
 from .l3 import _client
 
 logger = logging.getLogger(__name__)

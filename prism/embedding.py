@@ -108,7 +108,6 @@ def model_files(download: bool = False) -> list[str]:
 
 
 if __name__ == "__main__":
-    os.environ["HF_HUB_OFFLINE"] = "0"             # importing PRISM's Laya module turns downloads off
     try:
         print("EmbeddingGemma is ready:", os.path.dirname(model_files(download=True)[0]))
     except EmbeddingError as error:

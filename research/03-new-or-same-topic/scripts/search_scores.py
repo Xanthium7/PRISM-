@@ -30,9 +30,9 @@ json.dump(run(R), open(f"{OUT}scores_{name}.json", "w"), separators=(",", ":"))
 sys.path.insert(0, "research/01-topic-picking/scripts")
 import lead_data  # noqa: E402
 import situ_data  # noqa: E402
-from prism.deciders.laya_decider import format_topic_card  # noqa: E402
+from prism.models import format_topic_card  # noqa: E402
 from prism.models import TopicCard  # noqa: E402
-from tests import laya_eval as E  # noqa: E402
+from tests import labelled_messages as E  # noqa: E402
 
 label = {r["text"]: r for f in ("lead", "situ") for r in json.load(open(f"research/01-topic-picking/data/{f}.json"))}
 own = []
