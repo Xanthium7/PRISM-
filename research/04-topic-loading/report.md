@@ -1,6 +1,6 @@
 # 04: Loading whole topics, picked by Gemini Decision
 
-**Status:** built on branch `topic-loading`, not in `main`. The check test meets the [rule](rule.md) written before its results, but whole-topic loading itself brought no gain over the old loading order.
+**Status:** built, in `main`, and used by `chat.py --decision`. The check test meets the [rule](rule.md) written before its results, but whole-topic loading itself brought no gain over the old loading order.
 **Question:** when the window is full, does PRISM keep what the user needs if an LLM scores every topic and the best topics are loaded whole?
 
 Every number comes from `python -B research/04-topic-loading/analyse.py`. A question counts as complete when **every** message it needs is in the context. No chat model answers anything, so this measures what the model could see, not whether it would answer correctly.
