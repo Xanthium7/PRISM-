@@ -131,15 +131,16 @@ Projects are split over several topics, so we told Gemini Decision that a topic 
 
 *Complete questions are added over 8k, 16k and 32k.* Plain search got 76/88 and 67/70. The rules were taken out again. The differences are small, but nothing suggests a gain.
 
-**Why it could not work: the cards forget.** We read what Gemini saw where a project was split:
+**A likely reason: the cards forget.** We read what Gemini saw where a project was split:
 
 | Message | Old topic it belongs to | What that topic's card said by then |
 |---|---|---|
 | "I tried that tasting method yesterday, the WSET one" | Wine studies | "Decentralized Blockchain Smart Voting Startup", nothing about wine |
-| "I managed to link my main bank account" | Financial planning | "Managing Workplace Exhaustion" |
-| "We did a good job with Anna's character" | The film script | Script is paused. Anna is not mentioned |
+| "I managed to link my main bank account" | Financial planning | Title "Managing Workplace Exhaustion". Salary and costs were still among its facts |
 
 Each time a topic closes, its card is rewritten to the *currently active* state in about 150 tokens. One stray message, or one side remark, can replace the subject of the whole topic. No rule can make Gemini recognise a project that its card no longer mentions.
+
+This does not explain every split. "We did a good job with Anna's character" started a new topic, but Anna is not named anywhere earlier in the chat. And the bank account, the financial documents and a university fund are one project in RealMem, though a person might well call them separate topics. Only a handful of splits were read.
 
 ## Weaknesses
 - Few questions, two chats, both AI-generated.

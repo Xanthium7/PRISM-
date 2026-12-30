@@ -18,7 +18,7 @@ For writing the paper. Each step gives the question, the data, the result, the c
 | 8 | 2026-12-30 | Can one request judge all topics? | Gemini Decision picks the topics |
 | 9 | 2026-12-30 | Whole topics, best first? | Built; passed its rule, but tied with plain search |
 | 10 | 2026-12-30 | Why were messages still missed? | 3 best search hits first, then topics |
-| 11 | 2026-12-30 | Can clearer rules stop projects from splitting? | No, taken out again. Cause found: the topic cards forget |
+| 11 | 2026-12-30 | Can clearer rules stop projects from splitting? | No, taken out again. Likely cause: the topic cards forget |
 
 ## 1. Finding an old topic
 - **Data:** our own 124 messages, written by an AI assistant. 76 to choose limits, 48 to check.
@@ -114,7 +114,7 @@ With LLM cards the old picker still mixed projects (62% and 50% of a topic from 
 - **Idea:** tell Gemini that a topic is one project or goal, and that a new step or detail does not start a new one.
 - **Data:** the first 250 messages of both chats, old rules against new ones. Pass rule written first: [rule.md](04-topic-loading/rule.md).
 - **Result:** two of three conditions failed. Splitting did not change (Lin 67% to 66%, Kenta 74% to 76%) and complete questions fell from 84 to 81 of 88 (corrected: 67 to 65 of 70).
-- **Cause found by reading the cards:** a card is rewritten to the latest state each time a topic closes, so it can lose the subject. The card of the wine studies ended up describing a blockchain startup.
+- **Likely cause, from reading a few splits:** a card is rewritten to the latest state each time a topic closes, so it can lose the subject. The card of the wine studies ended up describing a blockchain startup.
 - **Choice:** first wording kept. The card writer is the next thing to fix.
 - **Source:** [04](04-topic-loading/report.md)
 
