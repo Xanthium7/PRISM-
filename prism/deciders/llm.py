@@ -89,7 +89,10 @@ class LLMCardWriter:
             )
         try:
             from google import genai
-            self._client = genai.Client(api_key=self.api_key, http_options={"timeout": int(self.timeout * 1000)})
+            # The library would silently wait as long as Google says: 15 hours once the daily limit is used up.
+            # With a status code that never comes, a refusal is an error at once (attempts=1 still tries twice).
+            self._client = genai.Client(api_key=self.api_key, http_options={
+                "timeout": int(self.timeout * 1000), "retry_options": {"attempts": 1, "http_status_codes": [599]}})
             return self._client
         except ImportError as exc:
             raise NotImplementedError(

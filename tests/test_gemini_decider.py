@@ -2,6 +2,8 @@
 
     python -B -m unittest tests.test_gemini_decider
 """
+import http.server
+import threading
 import unittest
 import unittest.mock
 
@@ -243,6 +245,36 @@ class LoadingTests(unittest.TestCase):
         before = topics_in_l1(m)
         m.prepare_context("ok continue")
         self.assertIn(1, before & topics_in_l1(m))
+
+
+
+class CardWriterLimitTests(unittest.TestCase):
+    def test_a_used_up_limit_is_an_error_at_once(self):
+        """A server on this computer refuses and says to wait an hour. The card writer must not wait."""
+        asked = []
+
+        class Refuses(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["content-length"]))
+                asked.append(self.path)
+                self.send_response(429)
+                self.send_header("retry-after", "3600")
+                self.send_header("content-length", "2")
+                self.end_headers()
+                self.wfile.write(b"{}")
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Refuses)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        with unittest.mock.patch.dict("os.environ", {"GOOGLE_GEMINI_BASE_URL": f"http://127.0.0.1:{server.server_port}"}), \
+                unittest.mock.patch("time.sleep", side_effect=AssertionError("it waits")):
+            with self.assertRaisesRegex(Exception, "429"):
+                GeminiCardWriter(api_key="x")._call_llm("hello")
+        self.assertEqual(len(asked), 1)
 
 
 if __name__ == "__main__":
