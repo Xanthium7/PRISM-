@@ -118,6 +118,14 @@ With LLM cards the old picker still mixed projects (62% and 50% of a topic from 
 - **Choice:** first wording kept. The card writer is the next thing to fix.
 - **Source:** [04](04-topic-loading/report.md)
 
+## 12. Fuller topic cards
+- **Idea:** a card keeps the title of the whole project and every subject covered, so an old topic stays recognisable.
+- **Data:** the same messages as step 11, but Lin's chat only to message 238 of 250, because the free limit ran out. Pass rule written first: [rule.md](04-topic-loading/rule.md).
+- **Result:** much less splitting (Lin 66% to 74%, Kenta 75% to 89%), but the rule failed: 89.5% clean topics in Kenta instead of 90%, and one complete question fewer (80 of 85 against 81; corrected 66 of 70 against 67).
+- **Weakness:** the old cards already complete 95% here, so this test can hardly show a gain in answers.
+- **Choice:** open.
+- **Source:** [04](04-topic-loading/report.md)
+
 ## What the paper can and cannot say so far
 **Supported on development chats:** a full window loses needed information; the quality of the topics matters more than the loading order; one request over all topics separates projects much better than similarity of embeddings.
 

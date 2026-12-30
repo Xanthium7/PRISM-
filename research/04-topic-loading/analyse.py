@@ -115,9 +115,33 @@ def rules() -> None:
         print(f"  {kind}: new rules better {sum(a and not b for a, b in x)}, worse {sum(b and not a for a, b in x)}")
 
 
+
+def fuller_cards() -> None:
+    """Kenta whole; Lin without the last messages, because the free limit ran out."""
+    lin = json.loads((DATA / "cards_preview_Lin_Wanyu.json").read_text(encoding="utf-8"))
+    kenta, before = (json.loads((DATA / f"{n}_Kenta_Tanaka.json").read_text(encoding="utf-8")) for n in ("cards", "rules"))
+    print(f"\nFULLER TOPIC CARDS, Kenta 250 messages, Lin {lin['messages']}")
+    for who, old, new in (("Lin", *lin["topics"]), ("Kenta", before["topics"][0], kenta["topics"])):
+        for name, t in (("old", old), ("new", new)):
+            print(f"  {who} {name} cards: {t['topics']} topics, project in one topic {t['project_in_one_topic']:.1%}, "
+                  f"one project per topic {t['one_project_per_topic']:.1%}")
+    was = {(r["question"], r["size"]): r for r in before["questions"]}
+    rows = [r for r in lin["questions"] if r["after_limit"]]
+    for r in kenta["questions"]:
+        b = was[r["question"], r["size"]]
+        if r["after_limit"]:
+            rows.append(r | {k: r[k] and {"normal": b[k]["normal"], "search": b[k]["search"], "old cards": b[k]["first rules"],
+                                          "new cards": r[k]["fuller cards"]} for k in ("marks", "facts")})
+    table("all three windows together", rows)
+    for kind in ("marks", "facts"):
+        x = [(r[kind]["new cards"], r[kind]["old cards"]) for r in rows if r[kind]]
+        print(f"  {kind}: new cards better {sum(a and not b for a, b in x)}, worse {sum(b and not a for a, b in x)}")
+
+
 if __name__ == "__main__":
     first()
     check()
     misses()
     search_first()
     rules()
+    fuller_cards()

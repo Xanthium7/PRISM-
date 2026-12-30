@@ -142,10 +142,26 @@ Each time a topic closes, its card is rewritten to the *currently active* state 
 
 This does not explain every split. "We did a good job with Anna's character" started a new topic, but Anna is not named anywhere earlier in the chat. And the bank account, the financial documents and a university fund are one project in RealMem, though a person might well call them separate topics. Only a handful of splits were read.
 
+## Fuller topic cards: less splitting, no gain in answers yet
+The card prompt now keeps the title of the whole project and a list of every subject covered, in up to about 300 tokens. Same messages and conditions, [rule](rule.md) written before the test. **Lin's chat stops at message 238 of 250**, because the free daily limit ran out. Its old cards are cut at the same place. This cut was decided after the start.
+
+| | Old cards | Fuller cards | Needed | |
+|---|---|---|---|---|
+| Project in one topic, Lin / Kenta | 66.4% / 74.5% | 74.4% / 88.8% | higher in both | met |
+| One project per topic, Lin / Kenta | 95.8% / 92.2% | 97.9% / 89.5% | at least 90% in both | failed in Kenta |
+| Complete questions, RealMem's marks | 81/85 | 80/85 | not fewer | failed by one |
+| Complete questions, corrected | 67/70 | 66/70 | not fewer | failed by one |
+
+*Complete questions are added over 8k, 16k and 32k, so one question can count up to three times.* Plain search got 73/85 and 67/70. The new cards were better on 3 and worse on 4.
+
+All 4 worse cases are two questions of Lin, at 8k and at 16k. One of them, about daily meals, is marked as needing "I'm ready to create a suspense story", which looks like a wrong mark. The other is a real miss: the user's working hours were in a topic that scored 0.08.
+
+By the rule the test failed. The baseline already completes 95%, so these questions can hardly show a gain.
+
 ## Weaknesses
 - Few questions, two chats, both AI-generated.
-- Topics still split: 67% to 74% of a project is in its largest topic.
-- Cards are told to stay near 150 tokens, so a long topic may lose facts the picker would need. The current topic's card is only updated when the topic closes.
+- Topics still split: 66% to 75% of a project is in its largest topic with the old cards, 74% to 89% with the fuller ones.
+- Cards are told to stay under about 300 tokens (150 in the tests before the fuller cards), so a long topic may lose facts the picker would need. The current topic's card is only updated when the topic closes.
 - Every card is sent with every message, so cost grows with the number of topics. One choice question allows 253 old topics; with more, the ones used longest ago score 0.
 - The free tier allows 50,000 tokens per minute, and Google may use the text. PRISM then depends on an outside service: if it fails, the message is not saved and has to be sent again.
 - `first_test.py` needs the saved answers in `.prism/eval_cache/`, which are not in git. Without them it asks Gemini again only after its offline guard is removed.

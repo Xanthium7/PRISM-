@@ -1,0 +1,689 @@
+{
+ "chat": "Kenta_Tanaka",
+ "questions": [
+  {
+   "question": "realmem-Kenta_Tanaka-82",
+   "size": 8000,
+   "history": 10269,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-84",
+   "size": 8000,
+   "history": 10412,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-88",
+   "size": 8000,
+   "history": 10987,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-90",
+   "size": 8000,
+   "history": 11186,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-100",
+   "size": 8000,
+   "history": 13610,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-110",
+   "size": 8000,
+   "history": 15362,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-126",
+   "size": 8000,
+   "history": 17686,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-140",
+   "size": 8000,
+   "history": 19273,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-198",
+   "size": 8000,
+   "history": 28407,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-212",
+   "size": 8000,
+   "history": 32035,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-242",
+   "size": 8000,
+   "history": 38652,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-244",
+   "size": 8000,
+   "history": 38772,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": false
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-82",
+   "size": 16000,
+   "history": 10269,
+   "after_limit": false,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-84",
+   "size": 16000,
+   "history": 10412,
+   "after_limit": false,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-88",
+   "size": 16000,
+   "history": 10987,
+   "after_limit": false,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-90",
+   "size": 16000,
+   "history": 11186,
+   "after_limit": false,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-100",
+   "size": 16000,
+   "history": 13610,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-110",
+   "size": 16000,
+   "history": 15362,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-126",
+   "size": 16000,
+   "history": 17686,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-140",
+   "size": 16000,
+   "history": 19273,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-198",
+   "size": 16000,
+   "history": 28407,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-212",
+   "size": 16000,
+   "history": 32035,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-242",
+   "size": 16000,
+   "history": 38652,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-244",
+   "size": 16000,
+   "history": 38772,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-82",
+   "size": 32000,
+   "history": 10269,
+   "after_limit": false,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-84",
+   "size": 32000,
+   "history": 10412,
+   "after_limit": false,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-88",
+   "size": 32000,
+   "history": 10987,
+   "after_limit": false,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-90",
+   "size": 32000,
+   "history": 11186,
+   "after_limit": false,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-100",
+   "size": 32000,
+   "history": 13610,
+   "after_limit": false,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-110",
+   "size": 32000,
+   "history": 15362,
+   "after_limit": false,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-126",
+   "size": 32000,
+   "history": 17686,
+   "after_limit": false,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-140",
+   "size": 32000,
+   "history": 19273,
+   "after_limit": false,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-198",
+   "size": 32000,
+   "history": 28407,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-212",
+   "size": 32000,
+   "history": 32035,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-242",
+   "size": 32000,
+   "history": 38652,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Kenta_Tanaka-244",
+   "size": 32000,
+   "history": 38772,
+   "after_limit": true,
+   "marks": {
+    "fuller cards": true
+   },
+   "facts": {
+    "fuller cards": true
+   }
+  }
+ ],
+ "topics": {
+  "topics": 28,
+  "one_project_per_topic": 0.8945147679324894,
+  "project_in_one_topic": 0.887736747434134
+ },
+ "returns": 11,
+ "topic_of_message": [
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  2,
+  2,
+  1,
+  1,
+  1,
+  1,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  4,
+  4,
+  4,
+  4,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  7,
+  7,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  5,
+  5,
+  2,
+  2,
+  2,
+  2,
+  9,
+  9,
+  9,
+  9,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  11,
+  11,
+  11,
+  11,
+  11,
+  11,
+  12,
+  12,
+  12,
+  12,
+  12,
+  12,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  13,
+  13,
+  13,
+  13,
+  13,
+  13,
+  14,
+  14,
+  14,
+  14,
+  14,
+  14,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  16,
+  16,
+  16,
+  16,
+  17,
+  17,
+  18,
+  18,
+  18,
+  18,
+  11,
+  11,
+  11,
+  11,
+  11,
+  11,
+  19,
+  19,
+  20,
+  20,
+  21,
+  21,
+  21,
+  21,
+  21,
+  21,
+  21,
+  21,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  22,
+  22,
+  22,
+  22,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  23,
+  23,
+  24,
+  24,
+  24,
+  24,
+  24,
+  24,
+  25,
+  25,
+  25,
+  25,
+  26,
+  26,
+  26,
+  26,
+  26,
+  26,
+  27,
+  27,
+  27,
+  27,
+  28,
+  28,
+  28,
+  28,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15
+ ],
+ "card_tokens": [
+  292,
+  199,
+  197,
+  186,
+  235,
+  412,
+  44,
+  136,
+  243,
+  206,
+  213,
+  201,
+  268,
+  178,
+  340,
+  192,
+  172,
+  189,
+  130,
+  54,
+  287,
+  235,
+  62,
+  182,
+  270,
+  128,
+  169,
+  232
+ ]
+}
