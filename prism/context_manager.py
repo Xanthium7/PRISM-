@@ -525,19 +525,21 @@ class ContextManager:
         return self._fit(order + found, msg)
 
     def _select_topics(self, msg: Message, scores: dict[int, float], action: str) -> list[int]:
-        """With load_by_topic: all pages of the topic that scores highest, then of the next one, until
+        """With load_by_topic: first the best search hits (max_hits) from any topic, in case a topic was
+        scored wrongly. Then all pages of the topic that scores highest, then of the next one, until
         L1 is full. Pages leave in the opposite order (_pick_victim), lowest topic first.
 
         While every page is still in L1 and the message fits below high_water, nothing is chosen,
         because nothing is missing. Being below high_water is not enough: after the first overflow
         L1 has room again, but older pages are in L2.
-        Search only decides which pages of a topic go first when the topic is larger than the space.
+        If a topic is larger than the space, its best-matching pages go first.
         """
         used = self.l1.used_tokens + msg.tokens + self.reply_reserve
         if not len(self.l2) and used <= self.l1.high_water * self.l1.max_tokens:
             return []
-        query, _ = self._search(msg, action == "continue")
-        order: list[int] = []
+        query, found = self._search(msg, action == "continue")
+        order = found[:self.max_hits]
+        self._last_hits = set(order)
         for topic in sorted(self.topics.all(), key=lambda t: (-scores.get(t.id, 0.0), -t.id)):
             order += self._rank(query, [s for s in topic.page_seqs if s != self._open_seq])
         return self._fit(order, msg)

@@ -8,10 +8,11 @@ Every number comes from `python -B research/04-topic-loading/analyse.py`. A ques
 ## The design
 1. For every user message, Gemini Decision gets **all topic cards at once** (label, summary, key facts), the latest four messages and the new message.
 2. In that one request it decides whether the message goes on with the current topic, returns to an old one or starts a new one, and gives every topic, the current one included, a probability that it **can answer the message**.
-3. Topics are sorted by that score. All pages of the best topic are loaded, then of the next, until L1 is 85% full.
+3. The 3 best search hits from any topic are loaded first (added after the check test, see below).
+   Then topics are sorted by that score. All pages of the best topic are loaded, then of the next, until L1 is 85% full.
 4. Pages leave in the opposite order: the lowest-scoring topic first, its oldest page first, and only as many as needed.
 5. Some pages always stay: the latest four messages and the page being written.
-6. If a topic is larger than the space, its best-matching pages (EmbeddingGemma) go first. This is the only thing search is used for.
+6. If a topic is larger than the space, its best-matching pages (EmbeddingGemma) go first.
 
 ## Why we changed it
 | Finding | Consequence |
@@ -102,6 +103,20 @@ Messages 850 to 1250 of `Lin_Wanyu` and 950 to 1250 of `Kenta_Tanaka`, which wer
 **Why it missed messages** (`scripts/misses.py`). 19 needed messages were missing, counted over the three sizes. All were in the question's own project. 17 were not in the best-scoring topic, and 15 of the 19 were in a topic scored below 0.10. So the project had been split into several topics, the part with the answer scored low, and higher topics used the space. Gemini Decision with the old loading had 7 of the 19, because it also loads the three best search hits from any topic. The other 2 were in the best topic, which was too big to fit whole.
 
 **Not tested here:** plain search sorted by Gemini Decision, the strongest rival in the first test.
+
+## Search hits first, then topics
+The misses above led to a change: the 3 best search hits from any topic (similarity of at least 0.30) are loaded first, then whole topics by score as before. Search finds a chunk of text, and the whole page holding it is loaded.
+
+| Method | 8k | 16k | 32k | All, corrected | All, RealMem's marks |
+|---|---|---|---|---|---|
+| Plain search, 85% | 23/35 | 30/35 | 29/30 | 82/100 | 101/124 |
+| Gemini Decision, old loading | 25/35 | 32/35 | 29/30 | 86/100 | 103/124 |
+| Topics only (the design above) | 25/35 | 28/35 | 30/30 | 83/100 | 102/124 |
+| **3 hits, then topics** | **27/35** | **30/35** | **30/30** | **87/100** | **104/124** |
+| 5 hits, then topics | 27/35 | 30/35 | 30/30 | 87/100 | 108/124 |
+| 10 hits, then topics | 25/35 | 33/35 | 30/30 | 88/100 | 108/124 |
+
+*Read like the table above.* Against topics only, 3 hits completed 4 more questions and lost none. Against plain search it was better on 7 and worse on 2, over all sizes. **These are the questions that suggested the change, so this is not proof.** The number stays at 3, chosen before the run; 1 to 10 hits give 85 to 88, so it matters little.
 
 ## Weaknesses
 - Few questions, two chats, both AI-generated.

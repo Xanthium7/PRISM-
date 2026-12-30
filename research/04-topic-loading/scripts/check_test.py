@@ -35,7 +35,7 @@ def main() -> None:
             cards = CachedCards(chat.id)
             run = lambda **how: Prism(chat, size, g, writer=cards, **how).replay()
             old = run()
-            new = run(decider=decider, load_by_topic=True)
+            new = run(decider=decider, load_by_topic=True, max_hits=0)      # 0: the design as it was then
             results = baselines(chat, size, g) | {
                 "old picker, old loading": contexts(old), "Decision, old loading": contexts(run(decider=decider)),
                 "Decision, whole topics": contexts(new)}

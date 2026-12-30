@@ -32,7 +32,7 @@ def main() -> None:
                     return super()._select_topics(msg, scores, action)
 
             run = lambda **how: Prism(chat, size, g, writer=CachedCards(chat.id), decider=CachedDecider(chat.id, offline=True), **how).replay()
-            new, old = run(manager=Watch, load_by_topic=True), run(manager=ContextManager)
+            new, old = run(manager=Watch, load_by_topic=True, max_hits=0), run(manager=ContextManager)
             topics = new.topics()
             for q in chat.questions:
                 facts = q.raw["facts"]

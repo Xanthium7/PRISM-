@@ -537,7 +537,7 @@ Defined in `prism/storage/l3.py`. L3 is a search index over the original text of
   3. pages of other closed topics at or above `needed_threshold`, most probable topic first
   4. older pages of the open topic
   5. every further page that scores at least `min_score`, best first
-- **Whole topics instead** (`load_by_topic=True`, used by `chat.py --decision`, experimental): Gemini Decision scores every topic by whether it can answer the message. All pages of the best topic are loaded, then of the next, until L1 is full. The lowest topic leaves first. Nothing is loaded while every page is still in L1. See `research/04-topic-loading/report.md`.
+- **Whole topics instead** (`load_by_topic=True`, used by `chat.py --decision`, experimental): Gemini Decision scores every topic by whether it can answer the message. The 3 best search hits from any topic are loaded first, then all pages of the best topic, then of the next, until L1 is full. The lowest topic leaves first. Nothing is loaded while every page is still in L1. See `research/04-topic-loading/report.md`.
 - **Filling the space**: these pages may fill L1 up to `high_water` (85%). Until 2026-12-30 steps 2 to 4 could use only 35%, which left matching pages out: see `tests/Evaluation/`. `retrieval_budget` sets a lower limit if you want one.
 - **Latest messages**: the pages holding the last 4 messages stay in L1 whatever the search finds, unless together they are over 35% of L1.
 - **Long messages**: a message over 1,000 characters (300 tokens with Laya) is not used to pick a topic. The topic stays the same and the L3 search looks for old pages. The search handles a long message in pieces.

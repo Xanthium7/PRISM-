@@ -103,7 +103,9 @@ def topics_in_l1(m):
 
 class LoadingTests(unittest.TestCase):
     def fill(self, last, size=200, **settings):
-        """Four topics of about 50 tokens, then the message "ask"."""
+        """Four topics of about 50 tokens, then the message "ask". Without search hits, unless asked for:
+        the filler words match everything, and these tests are about the topics."""
+        settings.setdefault("max_hits", 0)
         m, turn = chat({"a": ("new", {}), "b": ("new", {}), "c": ("new", {}), "d": ("new", {}), "ask": last}, size, **settings)
         for name in "abcd":
             turn(name, 39)
@@ -128,6 +130,19 @@ class LoadingTests(unittest.TestCase):
         turn("ask")
         order = list(dict.fromkeys(m._page(s).topic_id for s in m._last_needed))
         self.assertEqual(order[:2], [2, 3])
+
+    def test_best_search_hit_goes_before_the_topics(self):
+        for hits, loaded in ((3, True), (0, False)):
+            with self.subTest(max_hits=hits):
+                plan = {"zebra": ("new", {}), "b": ("new", {}), "c": ("new", {}), "d": ("new", {}),
+                        "ask": ("new", {1: 0.0, 2: 0.9, 3: 0.8, 4: 0.7})}
+                m, turn = chat(plan, max_hits=hits, min_score=0.2)
+                turn("zebra " * 30)
+                for name in "bcd":
+                    turn(name + " " + f"{name}{name} " * 65)
+                m.prepare_context("ask zebra zebra")
+                self.assertEqual(1 in topics_in_l1(m), loaded, "topic 1 scores 0, only search finds it")
+                self.assertIn(2, topics_in_l1(m), "the best topic still fills the rest")
 
     def test_current_topic_has_a_real_score(self):
         m, turn = self.fill(("continue", {1: 0.9, 2: 0.3, 3: 0.2, 4: 0.05}))

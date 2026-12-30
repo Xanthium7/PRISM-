@@ -90,7 +90,19 @@ def misses() -> None:
     print(f"  Gemini Decision with the old loading had it {sum(r['old_loading_had_it'] for r in x)}")
 
 
+def search_first() -> None:
+    rows = [r for f in sorted(DATA.glob("search_first_*.json")) for r in json.loads(f.read_text(encoding="utf-8")) if r["after_limit"]]
+    print("\nSEARCH HITS FIRST, THEN TOPICS: the questions of the check test, so no longer independent")
+    for size in (8_000, 16_000, 32_000):
+        table(f"window {size}", [r for r in rows if r["size"] == size])
+    table("all three windows together", rows)
+    for other in ("0 hits, then topics", "search", "Decision, old loading"):
+        x = [(r["facts"]["3 hits, then topics"], r["facts"][other]) for r in rows if r["facts"]]
+        print(f"  3 hits against {other}: better {sum(a and not b for a, b in x)}, worse {sum(b and not a for a, b in x)} (corrected)")
+
+
 if __name__ == "__main__":
     first()
     check()
     misses()
+    search_first()
