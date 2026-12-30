@@ -18,3 +18,6 @@ The new rules stay if all three hold:
 1. In both chats a larger part of a project is in one topic than before (67% Lin, 74% Kenta).
 2. In both chats at least 90% of a topic's text comes from one project.
 3. Over the three window sizes together, not fewer complete questions than before, with RealMem's marks and with the corrected ones.
+
+# Rule for the fuller topic cards
+Written on 2026-12-30 before the test was started. Same messages and same three conditions as for the topic rules, compared with the same baseline ("first rules"): a larger part of a project in one topic in both chats, at least 90% of a topic from one project in both chats, and not fewer complete questions with either set of marks. The baseline already completes 84 of 88 and 67 of 70, so the questions can hardly improve here; the main measure is the first one.

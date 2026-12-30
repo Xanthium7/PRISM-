@@ -13,25 +13,27 @@ CARD_PROMPT = """You maintain an index card for one conversation topic.
 You get the previous card (may be empty) and the new pages since it was written.
 Return ONLY JSON: {"label": str, "description": str, "key_facts": [str], "entities": [str]}
 
+The card is how an old topic is found again, so it must stay recognisable however long the topic gets.
+
 Rules:
-1. label: 8 words or fewer naming the active topic.
-2. description: 2-3 sentences stating ONLY the currently valid, agreed-upon factual state of this topic.
-   - Ground-truth snapshot only: State what is currently true, active, and decided right now.
-   - NO chronological storytelling or changelogs: NEVER write statements describing past revision history (e.g. do NOT say "user initially wanted X but later adjusted to Y", "user changed mind", or "decided against Z").
-   - Drop obsolete or superseded context completely so downstream semantic routing is never misled by outdated details.
-3. key_facts: Concrete values only (names, IDs, numbers, file paths, finalized decisions, preferences), one per item.
-4. Overwrite contradicted facts: If new information contradicts or updates an old fact, replace the old one completely. Never keep both past and present versions.
-5. Never drop a still-valid fact to save space. Never invent anything not stated in the pages.
-6. entities: Key proper nouns and specific identifiers that remain currently relevant.
-7. Keep the whole card concise (under ~150 tokens).
+1. label: 8 words or fewer naming the lasting project or goal, not the latest step. Keep the previous label unless it was wrong.
+2. description: first one sentence saying what the whole project is, then 1-2 sentences on where it stands now.
+   End with "Subjects covered: " and a short list of every subject discussed in this topic.
+   Never remove a subject from that list, even if it is paused or finished.
+3. key_facts: concrete values (names, IDs, numbers, dates, file paths, decisions, preferences), one per item.
+   Keep every fact that is still true. Replace a fact only when a newer message changes it, and never keep both versions.
+4. Unrelated messages: add their subject to the list. Never let them replace the project in the label or description.
+5. entities: proper nouns and specific identifiers from the whole topic, not only from the new pages.
+6. State facts, not history: do not write "the user first wanted X, then Y". Never invent anything not stated in the pages.
+7. Up to about 300 tokens for the whole card. If it gets longer, shorten the wording before leaving anything out.
 """
 
 
 class TopicCardOutput(BaseModel):
-    label: str = Field(description="8 words or fewer naming the active topic.")
-    description: str = Field(description="2-3 sentences stating ONLY the currently valid, agreed-upon factual state of this topic.")
-    key_facts: List[str] = Field(description="Concrete values only (names, IDs, numbers, file paths, finalized decisions, preferences), one per item.")
-    entities: List[str] = Field(description="Key proper nouns and specific identifiers that remain currently relevant.")
+    label: str = Field(description="8 words or fewer naming the lasting project or goal, not the latest step.")
+    description: str = Field(description="What the whole project is, where it stands now, then 'Subjects covered: ' with every subject of the topic.")
+    key_facts: List[str] = Field(description="Concrete values still true (names, IDs, numbers, dates, file paths, decisions, preferences), one per item.")
+    entities: List[str] = Field(description="Proper nouns and specific identifiers from the whole topic.")
 
 
 def _clean_json_text(text: str) -> str:

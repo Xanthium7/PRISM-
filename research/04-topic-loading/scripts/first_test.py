@@ -6,7 +6,7 @@ import dataclasses
 import json
 
 import shared
-from shared import DATA, baselines, contexts, records, topic_quality
+from shared import DATA, baselines, contexts, first_cards, records, topic_quality
 
 from common.cards import CachedCards  # noqa: E402
 from common.data import REALMEM_DEV, realmem, realmem_facts  # noqa: E402
@@ -16,6 +16,7 @@ from first_decider import EXCHANGE, LONG, MODEL, GeminiDecider, _cut  # noqa: E4
 from prism import ContextManager  # noqa: E402
 from prism.deciders.laya_decider import format_topic_card  # noqa: E402
 
+first_cards()
 GeminiDecider._wait_for = lambda self, size: (_ for _ in ()).throw(SystemExit("an answer is not saved"))
 ASKED: dict[str, dict] = {}                       # question text -> {topic: can it answer?}
 
