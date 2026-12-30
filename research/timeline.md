@@ -107,6 +107,7 @@ With LLM cards the old picker still mixed projects (62% and 50% of a topic from 
 - **Change:** the 3 best search hits from any topic go in first, then whole topics.
 - **Result:** 87 of 100, 4 questions better and none worse than step 9. Against plain search 7 better and 2 worse.
 - **Weakness:** the same questions suggested the change, so this is **not proof**.
+- **Examples for the paper:** [two wins and a loss against plain search](04-topic-loading/examples.md), with the reasons.
 - **Source:** [04](04-topic-loading/report.md)
 
 ## 11. Clearer rules for same, old and new topic

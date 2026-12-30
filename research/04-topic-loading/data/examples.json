@@ -1,0 +1,285 @@
+[
+ {
+  "question": "realmem-Lin_Wanyu-1024",
+  "size": 8000,
+  "better": "PRISM",
+  "messages": [
+   {
+    "message": 867,
+    "in_prism": true,
+    "in_search": false,
+    "search_rank": 14,
+    "exchanges": 87,
+    "topic_rank": 1,
+    "topic_score": 0.929,
+    "came_as_search_hit": false,
+    "messages_ago": 157
+   }
+  ]
+ },
+ {
+  "question": "realmem-Lin_Wanyu-1068",
+  "size": 8000,
+  "better": "PRISM",
+  "messages": [
+   {
+    "message": 870,
+    "in_prism": true,
+    "in_search": true,
+    "search_rank": 8,
+    "exchanges": 109,
+    "topic_rank": 2,
+    "topic_score": 0.583,
+    "came_as_search_hit": false,
+    "messages_ago": 198
+   },
+   {
+    "message": 945,
+    "in_prism": true,
+    "in_search": false,
+    "search_rank": 12,
+    "exchanges": 109,
+    "topic_rank": 2,
+    "topic_score": 0.583,
+    "came_as_search_hit": false,
+    "messages_ago": 123
+   },
+   {
+    "message": 981,
+    "in_prism": true,
+    "in_search": true,
+    "search_rank": 5,
+    "exchanges": 109,
+    "topic_rank": 2,
+    "topic_score": 0.583,
+    "came_as_search_hit": false,
+    "messages_ago": 87
+   }
+  ]
+ },
+ {
+  "question": "realmem-Lin_Wanyu-1104",
+  "size": 8000,
+  "better": "PRISM",
+  "messages": [
+   {
+    "message": 1069,
+    "in_prism": true,
+    "in_search": false,
+    "search_rank": 24,
+    "exchanges": 127,
+    "topic_rank": 1,
+    "topic_score": 0.912,
+    "came_as_search_hit": false,
+    "messages_ago": 35
+   }
+  ]
+ },
+ {
+  "question": "realmem-Lin_Wanyu-1162",
+  "size": 16000,
+  "better": "PRISM",
+  "messages": [
+   {
+    "message": 1053,
+    "in_prism": true,
+    "in_search": false,
+    "search_rank": 74,
+    "exchanges": 156,
+    "topic_rank": 1,
+    "topic_score": 0.946,
+    "came_as_search_hit": false,
+    "messages_ago": 109
+   },
+   {
+    "message": 1058,
+    "in_prism": true,
+    "in_search": false,
+    "search_rank": 33,
+    "exchanges": 156,
+    "topic_rank": 1,
+    "topic_score": 0.946,
+    "came_as_search_hit": false,
+    "messages_ago": 104
+   },
+   {
+    "message": 1061,
+    "in_prism": true,
+    "in_search": false,
+    "search_rank": 91,
+    "exchanges": 156,
+    "topic_rank": 1,
+    "topic_score": 0.946,
+    "came_as_search_hit": false,
+    "messages_ago": 101
+   }
+  ]
+ },
+ {
+  "question": "realmem-Lin_Wanyu-1186",
+  "size": 16000,
+  "better": "search",
+  "messages": [
+   {
+    "message": 1073,
+    "in_prism": false,
+    "in_search": true,
+    "search_rank": 13,
+    "exchanges": 168,
+    "topic_rank": 2,
+    "topic_score": 0.045,
+    "came_as_search_hit": false,
+    "messages_ago": 113
+   },
+   {
+    "message": 1105,
+    "in_prism": true,
+    "in_search": true,
+    "search_rank": 12,
+    "exchanges": 168,
+    "topic_rank": 2,
+    "topic_score": 0.045,
+    "came_as_search_hit": false,
+    "messages_ago": 81
+   },
+   {
+    "message": 1181,
+    "in_prism": true,
+    "in_search": true,
+    "search_rank": 11,
+    "exchanges": 168,
+    "topic_rank": 1,
+    "topic_score": 0.961,
+    "came_as_search_hit": false,
+    "messages_ago": 5
+   }
+  ]
+ },
+ {
+  "question": "realmem-Lin_Wanyu-1162",
+  "size": 32000,
+  "better": "PRISM",
+  "messages": [
+   {
+    "message": 1053,
+    "in_prism": true,
+    "in_search": false,
+    "search_rank": 74,
+    "exchanges": 156,
+    "topic_rank": 1,
+    "topic_score": 0.946,
+    "came_as_search_hit": false,
+    "messages_ago": 109
+   },
+   {
+    "message": 1058,
+    "in_prism": true,
+    "in_search": true,
+    "search_rank": 33,
+    "exchanges": 156,
+    "topic_rank": 1,
+    "topic_score": 0.946,
+    "came_as_search_hit": false,
+    "messages_ago": 104
+   },
+   {
+    "message": 1061,
+    "in_prism": true,
+    "in_search": false,
+    "search_rank": 91,
+    "exchanges": 156,
+    "topic_rank": 1,
+    "topic_score": 0.946,
+    "came_as_search_hit": false,
+    "messages_ago": 101
+   }
+  ]
+ },
+ {
+  "question": "realmem-Kenta_Tanaka-1206",
+  "size": 8000,
+  "better": "PRISM",
+  "messages": [
+   {
+    "message": 1009,
+    "in_prism": true,
+    "in_search": false,
+    "search_rank": 23,
+    "exchanges": 128,
+    "topic_rank": 1,
+    "topic_score": 0.685,
+    "came_as_search_hit": true,
+    "messages_ago": 197
+   },
+   {
+    "message": 1183,
+    "in_prism": true,
+    "in_search": true,
+    "search_rank": 21,
+    "exchanges": 128,
+    "topic_rank": 1,
+    "topic_score": 0.685,
+    "came_as_search_hit": false,
+    "messages_ago": 23
+   }
+  ]
+ },
+ {
+  "question": "realmem-Kenta_Tanaka-1128",
+  "size": 16000,
+  "better": "PRISM",
+  "messages": [
+   {
+    "message": 1073,
+    "in_prism": true,
+    "in_search": false,
+    "search_rank": 38,
+    "exchanges": 89,
+    "topic_rank": 2,
+    "topic_score": 0.533,
+    "came_as_search_hit": false,
+    "messages_ago": 55
+   }
+  ]
+ },
+ {
+  "question": "realmem-Kenta_Tanaka-1142",
+  "size": 16000,
+  "better": "search",
+  "messages": [
+   {
+    "message": 1021,
+    "in_prism": false,
+    "in_search": true,
+    "search_rank": 16,
+    "exchanges": 96,
+    "topic_rank": 22,
+    "topic_score": 0.015,
+    "came_as_search_hit": false,
+    "messages_ago": 121
+   },
+   {
+    "message": 1030,
+    "in_prism": true,
+    "in_search": true,
+    "search_rank": 35,
+    "exchanges": 96,
+    "topic_rank": 2,
+    "topic_score": 0.255,
+    "came_as_search_hit": false,
+    "messages_ago": 112
+   },
+   {
+    "message": 1031,
+    "in_prism": true,
+    "in_search": true,
+    "search_rank": 35,
+    "exchanges": 96,
+    "topic_rank": 2,
+    "topic_score": 0.255,
+    "came_as_search_hit": false,
+    "messages_ago": 111
+   }
+  ]
+ }
+]
