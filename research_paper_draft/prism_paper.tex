@@ -1,0 +1,339 @@
+% PRISM research paper, IEEE conference format (same class as the supplied template).
+% Every number comes from research/*/data via research/*/analyse.py, or from the test suites.
+% TODO before submission: authors and affiliations; results of the ongoing comparison (see Sec. V-F).
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\definecolor{sone}{HTML}{2A78D6}
+\definecolor{stwo}{HTML}{C2410C}
+
+\begin{document}
+
+\title{Topic-Aware Paging for Conversational Context Management in Large Language Models}
+
+% TODO: replace with the real author list, order and affiliations.
+\author{\IEEEauthorblockN{1\textsuperscript{st} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+\and
+\IEEEauthorblockN{3\textsuperscript{rd} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+}
+
+\maketitle
+
+\begin{abstract}
+Long conversations outgrow the prompt of a large language model. Dropping the oldest messages loses facts the user already gave, and summarizing them loses detail. We present PRISM, a context manager that treats the prompt as physical memory. Conversations are divided into topics and pages, a token-limited layer holds the pages sent to the model, and all other pages are kept word for word and brought back when a message needs them. The central decision is whether a message continues the current topic, returns to an old one, or starts a new one. We compare a dedicated decision model with embedding search for this task on public data. On 126 messages that return to an earlier topic, EmbeddingGemma ranks the right topic first in 120 cases, against 91 for the decision model as first deployed and 108 for a larger variant. On 40 questions over long histories, it places all needed sessions in the top five for 38, against 31 for MiniLM. For clear topic changes it keeps 95 percent of same-topic messages together and detects 82 percent of new topics. Adding the decision model to search gave no useful gain, so it was removed. Gradual topic drift remains unsolved, and the effect on answer quality has not yet been measured.
+\end{abstract}
+
+\begin{IEEEkeywords}
+large language models, context management, conversational memory, topic segmentation, dense retrieval, virtual memory
+\end{IEEEkeywords}
+
+\section{Introduction}
+A large language model (LLM) sees only what is placed in its prompt. Chat applications therefore resend the conversation on every turn, until it no longer fits or becomes too costly. Larger context windows help only partly: models use information in the middle of a long input less reliably than information at its edges~\cite{liu2024lost}, and chat assistants lose accuracy when facts are spread over many sessions~\cite{wu2025longmemeval}.
+
+Two common remedies both discard information. A sliding window drops the oldest messages, including any the user later refers to. Summarization keeps the gist but can lose the exact number, name or file path that a later question needs. Retrieval-augmented generation (RAG)~\cite{lewis2020rag} avoids the loss, but it ranks isolated passages and has no notion of which conversation thread is active.
+
+Operating systems met a similar problem decades ago: programs need more memory than the machine has, but at any moment use only a small \emph{working set}~\cite{denning1968working}. Conversations behave similarly. People discuss one subject, move to another, and come back. This paper applies that idea in PRISM (Page-based Reduced-context In-memory Storage Manager), in which the topic is the unit of locality and the page is the unit of transfer.
+
+Paging is only as good as the decision about what to load. Our first version gave that decision to Laya~\cite{laya}, a model built for fast yes/no decisions. It often scored the needed topic below its limit, which led us to test the choice systematically. Our contributions are:
+\begin{itemize}
+\item a context manager that keeps every accepted message word for word, enforces a hard token limit, and controls paging outside the LLM (Section~\ref{sec:design});
+\item a comparison of a decision model and two embedding models on returning to old topics, searching long histories, and separating same from new topics (Section~\ref{sec:results});
+\item a record of the evidence behind each design choice, including ideas that did not work (Table~\ref{tab:decisions}).
+\end{itemize}
+
+\section{Related Work}
+\textbf{Memory for LLMs.} MemGPT~\cite{packer2023memgpt} introduced virtual context management inspired by operating systems. There, the LLM itself moves data between memory tiers through function calls. PRISM shares the analogy, but a fixed algorithm and a small local embedding model do the paging, so choosing pages needs no LLM call. Mem0~\cite{chhikara2025mem0} extracts and consolidates salient facts from a conversation. PRISM also writes a short summary per topic, but uses it mainly as an index: the original text is what returns to the prompt.
+
+\textbf{Topic segmentation.} TextTiling~\cite{hearst1997texttiling} detects subtopic boundaries from lexical similarity between adjacent text blocks. TIAGE~\cite{xie2021tiage} provides human labels of topic shifts in dialogue. Sinha et al.~\cite{sinha2026beyond} show that many LLMs miss context switches, using joined conversations; we adopt the joining method in Section~\ref{sec:samenew}. These works focus on boundaries or shifts, whereas PRISM must also identify \emph{which} earlier topic is resumed.
+
+\textbf{Dense retrieval.} Sentence-BERT~\cite{reimers2019sbert} made cosine similarity between separately encoded texts practical. We test a compact model based on MiniLM~\cite{wang2020minilm} and the larger EmbeddingGemma~\cite{gemma2025embedding}.
+
+\section{System Design}\label{sec:design}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, >={Stealth[length=1.6mm]},
+ b/.style={draw, rounded corners=1.5pt, align=center, minimum height=7mm, inner sep=2.5pt},
+ s/.style={b, fill=sone!10, text width=34mm},
+ m/.style={b, fill=stwo!9, text width=29mm}]
+\node[b, text width=34mm] (u) {User message};
+\node[s, below=3mm of u] (seg) {\textbf{1. Segment}\\continue, return or new};
+\node[s, below=3mm of seg] (route) {\textbf{2. Route}\\score topics, select pages};
+\node[s, below=3mm of route] (add) {\textbf{3. Add}\\message to the open page};
+\node[s, below=3mm of add] (bring) {\textbf{4. Bring in}\\needed pages, L2 to L1};
+\node[s, below=3mm of bring] (rel) {\textbf{5. Relieve}\\above 85\%, demote to 70\%};
+\node[s, below=3mm of rel] (ren) {\textbf{6. Render}\\pages in order, gaps marked};
+\node[b, text width=34mm, below=3mm of ren] (llm) {LLM (reply joins the open page)};
+\foreach \a/\b in {u/seg,seg/route,route/add,add/bring,bring/rel,rel/ren,ren/llm} \draw[->] (\a)--(\b);
+\node[m, right=11mm of seg] (cards) {\textbf{Topic cards}\\one embedding per topic};
+\node[m, right=11mm of route] (l3) {\textbf{L3} search index\\embedded page chunks};
+\node[m, right=11mm of add] (l1) {\textbf{L1} prompt\\hard token limit};
+\node[m, right=11mm of rel] (l2) {\textbf{L2} held pages\\word for word, no limit};
+\node[m, right=11mm of llm] (sql) {\textbf{SQLite}\\master copy};
+\draw[<->] (seg)--(cards);
+\draw[<->] (route)--(l3);
+\draw[->] (add)--(l1);
+\draw[->] ([xshift=-5mm]l2.north)--([xshift=-5mm]l1.south) node[pos=.5,left]{promote};
+\draw[->] ([xshift=5mm]l1.south)--([xshift=5mm]l2.north) node[pos=.5,right]{demote};
+\draw[->] (l2)--(sql) node[midway,right,align=left]{all pages\\saved};
+\end{tikzpicture}
+\caption{One turn in PRISM. Left: the steps run for each user message. Right: where conversation data are held.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Topics, Pages and Layers}
+A \emph{page} is a run of consecutive messages from one topic. It has a permanent sequence number, and is closed once it reaches 400 tokens or the topic changes. A \emph{topic} owns a list of pages, which need not be adjacent, and a \emph{topic card} with a label, a short description, key facts and entities. Exactly one topic is open at a time.
+
+Fig.~\ref{fig:arch} shows the layers. L1 holds the pages that form the prompt and never exceeds its token limit. L2 holds all other pages word for word. A page is in exactly one of these layers, and a page table records which. L3 is a search index over chunks of closed pages; it holds copies only and can be rebuilt. SQLite stores the master copy after every message. A separate fourth layer for uploaded documents exists as a prototype and is outside the scope of this paper.
+
+\subsection{Choosing the Topic}
+Let $q$ be the embedded message and $s(\cdot)$ its cosine similarity to an embedded text. For each closed topic $t$, $s_t$ is the similarity to its card. The open topic's card is outdated until the topic closes, so its score is
+\begin{equation}
+s_o = \max\bigl(s(\text{card}_o),\, s(\text{last exchange})\bigr).
+\label{eq:open}
+\end{equation}
+With $t^{*}=\arg\max_t s_t$, the decision is
+\begin{equation}
+\begin{cases}
+\text{return to } t^{*} & \text{if } s_{t^{*}} \ge \theta_r \text{ and } s_{t^{*}} > s_o,\\
+\text{continue} & \text{else if } s_o \ge \theta_s,\\
+\text{new topic} & \text{otherwise,}
+\end{cases}
+\label{eq:decide}
+\end{equation}
+with return limit $\theta_r=0.25$ and stay limit $\theta_s=0.14$. Messages over 1000 characters are usually pasted text and always continue. When L3 is in use, so do bare follow-ups such as ``ok, go on''.
+
+When a topic closes, a card writer updates its card from the old card and only the pages added since. An LLM or an offline word-frequency method can do this. Only the changed card is embedded again.
+
+\subsection{Choosing the Pages}\label{sec:pages}
+Pages are considered in this order until L1 has no room:
+\begin{enumerate}
+\item pages of the most similar closed topic, \emph{whatever its score}, or of the topic just resumed;
+\item up to three pages found by L3 with a similarity of at least 0.30;
+\item pages of other closed topics scoring at least $\theta_r$;
+\item older pages of the open topic.
+\end{enumerate}
+Items 2--4 share 35\% of L1, which only the best L3 match may exceed. The first rule is deliberate. In our tests ranking was far more reliable than any limit (Section~\ref{sec:results}), so a low score should not hide the best candidate. Loading its pages costs tokens, but missing them costs the answer.
+
+L3 splits each user message and its reply into chunks of 400 characters with an overlap of 80. A page scores as high as its best chunk. Similarities are computed against every chunk, because the vector database's approximate search sometimes left out a matching page, and one conversation is small enough for exact search.
+
+\subsection{Eviction}
+Demotion starts when L1 is more than 85\% full and stops at 70\%. The gap between these watermarks prevents pages from moving on every turn. The open page, the two newest pages and the pages selected for this turn are protected. Among the rest, the victim is the page with the lowest topic score, and the oldest among equals. A page normally moves at most once per turn. When pages are missing between two rendered pages, a marker tells the LLM that earlier messages were omitted.
+
+\section{Experimental Setup}
+\subsection{Methods Compared}
+\begin{itemize}
+\item \textbf{Laya}~\cite{laya}: one yes/no probability per topic, as PRISM first used it.
+\item \textbf{Laya-L}: a larger Laya model that chooses among all topics in one question.
+\item \textbf{MiniLM}: all-MiniLM-L6-v2 embeddings.
+\item \textbf{Gemma}: EmbeddingGemma, 300M parameters, 8-bit, with its separate prompts for queries and documents.
+\end{itemize}
+All ran on a laptop CPU (Intel i9-11900H, 16~GB of memory).
+
+\subsection{Data}
+\textbf{TopiOCQA}~\cite{adlakha2022topiocqa} contains human conversations in which the topic is the Wikipedia article behind each answer. Comparing article names in order labels each message as \emph{old} (returns to an earlier article), \emph{same} or \emph{new}. The 205 test conversations give 2135 messages: 126 old, 1463 same and 546 new. Because Laya is slow, it was run on 366 of them: all 126 old, 120 same and 120 new. An article title with the first 600 characters of its text stands in for the topic card.
+
+\textbf{LongMemEval-S}~\cite{wu2025longmemeval} marks which past sessions answer a question. We used 40 questions, each with about 50 sessions and 240 user messages. Only user messages were searched.
+
+\textbf{Joined TopiOCQA.} Following the idea in~\cite{sinha2026beyond}, we cut a conversation at a random point and appended the opening question of another that shares no article with it. Each join is a certain topic change. The test set has 205 joins, 205 same-topic messages, and 193 moves to a \emph{related} article, which are reported but not graded.
+
+\textbf{Development set.} We used 124 messages, written by an AI assistant, only to compare early designs.
+
+\subsection{Protocol}
+On TopiOCQA and its joined version, limits were chosen on training conversations and results are reported on separate test conversations. Brackets give 95\% bootstrap intervals from 2000 resamples of whole conversations or questions. AUC is the area under the receiver operating characteristic curve, which does not depend on a limit; 0.5 is chance.
+
+\section{Results}\label{sec:results}
+
+\subsection{Returning to an Old Topic}
+\begin{table}[!t]
+\caption{Returning to an Old Topic (TopiOCQA)}
+\label{tab:return}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+ & Laya & Laya-L & MiniLM & Gemma\\
+\midrule
+Right topic first (of 126) & 91 & 108 & 118 & \textbf{120}\\
+Right topic in top 2 (of 126) & 117 & 120 & \textbf{126} & \textbf{126}\\
+First, 3+ choices (of 32) & 13 & 25 & \textbf{27} & \textbf{27}\\
+AUC, return or not\textsuperscript{a} & 0.640 & 0.708 & 0.829 & \textbf{0.875}\\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize \textsuperscript{a}On the 366 sampled messages.}
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:return} shows that search ranks old topics better than either decision model. Gemma's lead in ranking the right topic first is 23 points over Laya [15, 32] and 10 over Laya-L [2, 17]. Its lead over MiniLM, 2 points [$-3$, 6], is not significant. Laya judges each topic alone, and its scores did not compare well across topics. Showing Laya-L all topics at once helped, but not enough.
+
+The two embedding models differ in knowing \emph{when} to return. With limits chosen in training, Gemma resumed the right topic for 76\% of old-topic messages and MiniLM for 63\%, while both correctly did not return for 91\% of the others. Because returns are rare, many of those made are still wrong: 96 of Gemma's 274 were right at a limit of 0.19, and 66 of 136 at 0.30. We use 0.25 as a compromise, at which 67\% of old-topic messages resume the right topic. The first rule in Section~\ref{sec:pages} exists for the rest.
+
+\begin{table*}[!t]
+\caption{Design Decisions and the Evidence Behind Them}
+\label{tab:decisions}
+\centering
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{41mm}>{\raggedright\arraybackslash}p{41mm}>{\raggedright\arraybackslash}p{85mm}}
+\toprule
+Decision & Alternative rejected & Evidence or reason\\
+\midrule
+Embedding search picks the topic & Decision model (Laya, Laya-L) & Right topic first in 120 of 126 cases, against 91 and 108; also faster\\
+Gemma embeddings & MiniLM embeddings & All needed sessions in the top 5 for 38 of 40 questions, against 31; better AUC for returning\\
+Compare with topic cards & Compare with page chunks & With long pages, 111 against 89 of 124 development messages correct; a card stays short as its topic grows\textsuperscript{a}\\
+Search page chunks in L3 as well & Topic cards only & A card may omit a detail. At 0.30, the answer page was found for 10 of 10 questions and nothing for 5 unrelated messages\textsuperscript{b}\\
+Always load the most similar topic & Load only above a limit & Ranking is reliable (95\% first), but at 0.25 only 67\% of returns are made correctly\\
+Stay limit 0.14 & 0.10 and 0.16 & 0.10 detects only 58\% of new topics; 0.16 splits 11\% of same-topic messages\\
+No decision model as fallback & Ask Laya when search is unsure & No change at the best limits on joined conversations\\
+No pronoun rule for follow-ups & Stay if a short message says ``it'', ``they'' & $+2.2$ points [$-1.0$, 5.4], which may be chance\\
+Exact similarity search & Approximate index & The approximate index sometimes left out a matching page\\
+Keep original pages & Keep only summaries & By design: exact wording stays recoverable. Not yet measured against summarization\\
+\bottomrule
+\multicolumn{3}{l}{\textsuperscript{a}Measured with MiniLM at a limit of 0.30, chosen on the same messages.}\\
+\multicolumn{3}{l}{\textsuperscript{b}A check on 15 handwritten messages, on which the limit was also chosen.}
+\end{tabular}
+\end{table*}
+
+\subsection{Searching Long Histories}
+\begin{table}[!t]
+\caption{Finding Past Sessions (LongMemEval-S, 40 Questions)}
+\label{tab:lme}
+\centering
+\begin{tabular}{lcc}
+\toprule
+Questions with & MiniLM & Gemma\\
+\midrule
+a needed session ranked first & 35 & \textbf{37}\\
+all needed sessions in the top 3 & 28 & \textbf{35}\\
+all needed sessions in the top 5 & 31 & \textbf{38}\\
+all needed sessions in the top 10 & 37 & \textbf{40}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:lme} shows Gemma's main advantage: answers spread over several sessions. Its lead for finding all needed sessions in the top five is 17.5 points [7.5, 30]. This matters because a partial set of evidence can produce a confident but incomplete answer.
+
+\subsection{Same Topic or New Topic}\label{sec:samenew}
+On plain TopiOCQA no method separated \emph{same} from \emph{new}: AUC ranged from 0.430 to 0.569. New topics there usually grow out of the current one, such as a film and then its director. Changing the stay limit only traded one class for the other, so no limit can be justified from those data.
+
+\begin{table}[!t]
+\caption{Same or New Topic (Joined TopiOCQA, 205 Messages Each)}
+\label{tab:same}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+Method (limit) & AUC & Same & New & Mean & F1, new\\
+\midrule
+Laya-L (0.30) & 0.768 & 66\% & 71\% & 68.5 & 0.692\\
+MiniLM (0.14) & 0.945 & 84\% & 68\% & 75.9 & 0.760\\
+Laya (0.06) & 0.850 & 84\% & 71\% & 77.3 & 0.757\\
+Gemma (0.16) & \textbf{0.972} & \textbf{89\%} & \textbf{88\%} & \textbf{88.5} & \textbf{0.900}\\
+\midrule
+Gemma, as used (0.14) & 0.972 & 95\% & 82\% & 88.3 & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With certain topic changes the picture is clear (Table~\ref{tab:same}). Gemma leads Laya by 6.6 to 15.9 points and MiniLM by 8.3 to 16.8. Part of MiniLM's deficit comes from its low return limit, which sent 36 of the 205 new topics to an old one.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth, height=50mm, xmin=0.04, xmax=0.31, ymin=0, ymax=105,
+ xlabel={Stay limit (cosine similarity)}, ylabel={Correct (\%)},
+ xtick={0.05,0.10,0.15,0.20,0.25,0.30},
+ xticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2,/pgf/number format/fixed zerofill},
+ tick label style={font=\scriptsize}, label style={font=\footnotesize},
+ axis lines=left, ymajorgrids, grid style={black!10}, clip=false,
+ legend style={font=\scriptsize, draw=none, fill=none, at={(0.98,0.05)}, anchor=south east}]
+\addplot[sone, line width=1pt, mark=*, mark size=1.7pt] coordinates {(0.05,97)(0.10,97)(0.12,96)(0.14,95)(0.16,89)(0.18,84)(0.20,77)(0.25,59)(0.30,39)};
+\addplot[stwo, line width=1pt, densely dashed, mark=square*, mark size=1.6pt, mark options={solid}] coordinates {(0.05,17)(0.10,58)(0.12,73)(0.14,82)(0.16,88)(0.18,92)(0.20,95)(0.25,99)(0.30,100)};
+\legend{Same topic kept, New topic detected}
+\draw[black!55, dotted, line width=.8pt] (axis cs:0.14,0)--(axis cs:0.14,103);
+\node[font=\scriptsize, anchor=west] at (axis cs:0.142,40) {used: 0.14};
+\end{axis}
+\end{tikzpicture}
+\caption{Effect of the stay limit with Gemma on joined TopiOCQA.}
+\label{fig:stay}
+\end{figure}
+
+Fig.~\ref{fig:stay} shows the choice of limit. A limit of 0.16 had the best mean, but we use 0.14, chosen in training by a rule set beforehand: split at most 10\% of same-topic messages. It loses 0.2 points of the mean and splits about half as many ongoing conversations (5\% against 11\%). Opening questions rarely contain words like ``it'', which could make this test too easy. Repeating it without messages containing such words gave an almost unchanged AUC of 0.970.
+
+For moves to a related article, Gemma stayed on the topic 91\% of the time. This is often reasonable, but it means that a slowly drifting conversation can become one large topic.
+
+\subsection{Does the Decision Model Add Anything?}
+On the development set, asking Laya to recognize follow-ups had raised correct decisions from 106 to 111 of 124, mostly on replies such as ``why?''. Public data did not confirm this. On TopiOCQA the change in the mean over the three classes was 0.0 to $+0.9$ points with Gemma and $-2.9$ to $-0.1$ with MiniLM. On joined conversations, consulting either Laya model when Gemma was unsure changed nothing at the best limits. Laya also took 3.3~s per message and Laya-L 1.1~s, against about 0.03~s to embed a short question with Gemma in batches. We therefore removed it from the default configuration.
+
+
+Table~\ref{tab:decisions} collects the evidence for each decision.
+
+\subsection{Correctness of the Memory Manager}
+The paging logic was tested separately from the models. In two sets of 960 simulated turns, with and without L3, topics, returns, scores and message sizes were random. After every step the tests checked that each page was in exactly one layer, that the page table agreed, that L1 was within its limit, and that no page was lost. No violation occurred. In 6 and 32 cases a user message could not fit beside the protected pages; it was refused with the state unchanged.
+
+% ---------------------------------------------------------------------------
+% RESERVED: Sec. V-F, comparison with context clipping, summarization and plain
+% retrieval (the harness is in tests/Evaluation). Add a subsection and table here
+% when the results are final, then update the abstract, the last row of the design-decision table (tab:decisions),
+% Sec. VI and the conclusion. The paper must stay within 5 pages.
+% ---------------------------------------------------------------------------
+
+\section{Limitations}
+\textbf{Answers were not evaluated.} We measured whether the right topic or session is found, not whether an LLM then answers better. A comparison with clipping, summarization and plain retrieval at equal token budgets is in progress.
+
+\textbf{The data are not real assistant chats.} TopiOCQA is quiz-like and has few old topics per conversation, and joined conversations change topic abruptly. Gradual drift needs data such as TIAGE~\cite{xie2021tiage}.
+
+\textbf{Topic cards were stand-ins.} Article text replaced cards written by an LLM, which may be better or worse.
+
+\textbf{Limits are tied to the model.} They hold for this version of EmbeddingGemma only. The return limit of 0.25 was a judgment made after seeing the results. With 126 returns and 40 long-history questions, small gaps mean little.
+
+\textbf{Tokens are estimated} as one per four characters, so real counts will differ.
+
+\section{Conclusion}
+PRISM manages a conversation as an operating system manages memory: topics provide locality, pages move between a limited prompt and an unlimited store, and nothing accepted is discarded. The experiments show that deciding what to load is largely a similarity problem. A general embedding model was both more accurate and faster than a dedicated decision model, and combining the two brought no useful gain. They also show that ranking topics is easier than setting a limit on their scores, which is why PRISM always loads the best match. The next steps are to measure answer quality against clipping and summarization, and to handle gradual topic drift.
+
+\section*{Acknowledgment}
+The AI assistant Claude (Anthropic) wrote the 124-message development set and was used to draft this manuscript.
+
+\begin{thebibliography}{00}
+\bibitem{liu2024lost} N. F. Liu et al., ``Lost in the middle: How language models use long contexts,'' \textit{Trans. Assoc. Comput. Linguistics}, vol. 12, pp. 157--173, 2024.
+\bibitem{wu2025longmemeval} D. Wu, H. Wang, W. Yu, Y. Zhang, K.-W. Chang, and D. Yu, ``LongMemEval: Benchmarking chat assistants on long-term interactive memory,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2025.
+\bibitem{lewis2020rag} P. Lewis et al., ``Retrieval-augmented generation for knowledge-intensive NLP tasks,'' in \textit{Adv. Neural Inf. Process. Syst.}, vol. 33, 2020, pp. 9459--9474.
+\bibitem{denning1968working} P. J. Denning, ``The working set model for program behavior,'' \textit{Commun. ACM}, vol. 11, no. 5, pp. 323--333, May 1968.
+\bibitem{laya} Convai Innovations, ``Laya,'' software, version 0.4.14. [Online]. Available: \url{https://github.com/NandhaKishorM/laya}
+\bibitem{packer2023memgpt} C. Packer et al., ``MemGPT: Towards LLMs as operating systems,'' 2023, \textit{arXiv:2310.08560}.
+\bibitem{chhikara2025mem0} P. Chhikara, D. Khant, S. Aryan, T. Singh, and D. Yadav, ``Mem0: Building production-ready AI agents with scalable long-term memory,'' 2025, \textit{arXiv:2504.19413}.
+\bibitem{hearst1997texttiling} M. A. Hearst, ``TextTiling: Segmenting text into multi-paragraph subtopic passages,'' \textit{Comput. Linguistics}, vol. 23, no. 1, pp. 33--64, 1997.
+\bibitem{xie2021tiage} H. Xie, Z. Liu, C. Xiong, Z. Liu, and A. Copestake, ``TIAGE: A benchmark for topic-shift aware dialog modeling,'' in \textit{Findings Assoc. Comput. Linguistics: EMNLP}, 2021, pp. 1684--1690.
+\bibitem{sinha2026beyond} A. Sinha, H. Steck, V. Ostuni, and M. Rinaldi, ``Beyond continuity: Challenges of context switching in multi-turn dialogue with LLMs,'' 2026, \textit{arXiv:2605.09268}.
+\bibitem{reimers2019sbert} N. Reimers and I. Gurevych, ``Sentence-BERT: Sentence embeddings using Siamese BERT-networks,'' in \textit{Proc. EMNLP-IJCNLP}, 2019, pp. 3982--3992.
+\bibitem{wang2020minilm} W. Wang, F. Wei, L. Dong, H. Bao, N. Yang, and M. Zhou, ``MiniLM: Deep self-attention distillation for task-agnostic compression of pre-trained transformers,'' in \textit{Adv. Neural Inf. Process. Syst.}, vol. 33, 2020, pp. 5776--5788.
+\bibitem{gemma2025embedding} H. Schechter Vera et al., ``EmbeddingGemma: Powerful and lightweight text representations,'' 2025, \textit{arXiv:2509.20354}.
+\bibitem{adlakha2022topiocqa} V. Adlakha, S. Dhuliawala, K. Suleman, H. de Vries, and S. Reddy, ``TopiOCQA: Open-domain conversational question answering with topic switching,'' \textit{Trans. Assoc. Comput. Linguistics}, vol. 10, pp. 468--483, 2022.
+\end{thebibliography}
+
+\end{document}
