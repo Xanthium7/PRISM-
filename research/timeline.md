@@ -124,4 +124,4 @@ With LLM cards the old picker still mixed projects (62% and 50% of a topic from 
 - that answers get better, since no chat model was used
 - how PRISM compares with summarisation and compaction
 
-**Next:** the long test, including plain search sorted by Gemini Decision, then the eight unused chats, then answers from a real model.
+**Next:** the long test, including plain search sorted by Gemini Decision, then cleaner examples for the paper from it, then the eight unused chats, then answers from a real model.
