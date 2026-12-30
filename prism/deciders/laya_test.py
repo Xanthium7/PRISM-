@@ -45,7 +45,7 @@ from prism.deciders.laya_decider import (
 )
 
 # Also import PRISM wiring to test end-to-end with the ContextManager
-from prism import ContextManager, FakeCardWriter, L1, L2, PageTable, TopicTable
+from prism import ContextManager, KeywordCardWriter, L1, L2, PageTable, TopicTable
 
 
 # ═══════════════════════════════════════════════════════════════════ helpers
@@ -308,7 +308,7 @@ class TestLayaContextManagerIntegration(unittest.TestCase):
             page_table=PageTable(),
             segmenter=segmenter,
             router=router,
-            card_writer=FakeCardWriter(),
+            card_writer=KeywordCardWriter(),
             needed_threshold=0.5,
             protect_recent_pages=1,
         )
@@ -616,7 +616,7 @@ class TestLayaLiveSDK(unittest.TestCase):
             page_table=PageTable(),
             segmenter=seg,
             router=rtr,
-            card_writer=FakeCardWriter(),
+            card_writer=KeywordCardWriter(),
             needed_threshold=0.5,
             protect_recent_pages=1,
         )

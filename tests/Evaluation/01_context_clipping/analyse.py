@@ -82,7 +82,7 @@ def report(name: str, chats: list[dict]) -> None:
           f"{pct(mean([share('search_small')(q) for q in questions]))} to {pct(mean(wrong))} of evidence present.")
 
 
-for folder, title in (("beam", "BEAM 500K"), ("longmemeval", "LongMemEval-S")):
+for folder, title in (("quick", "Quick test, BEAM 100K development chats"), ("beam", "BEAM 500K"), ("longmemeval", "LongMemEval-S")):
     files = sorted((DATA / folder).glob("*.json"))
     if files:
         report(title, [json.loads(f.read_text(encoding="utf-8")) for f in files])

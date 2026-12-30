@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from prism import (ContextManager, FakeCardWriter, KeywordRouter, KeywordSegmenter, L1, L2, PageTable,
+from prism import (ContextManager, KeywordCardWriter, KeywordRouter, KeywordSegmenter, L1, L2, PageTable,
                    SessionManager, Store, StoreError, TopicTable)
 from prism.chat import Chat, GeminiReply, offline_reply
 from tests.test_l3 import words_embedder
@@ -19,7 +19,7 @@ from tests.test_store import pages_of, text_of, topics_of
 
 def build(store, l3):
     return ContextManager(l1=L1(300), l2=L2(), topics=TopicTable(), page_table=PageTable(), segmenter=KeywordSegmenter(),
-                          router=KeywordRouter(), card_writer=FakeCardWriter(), l3=l3, store=store, min_score=0.2)
+                          router=KeywordRouter(), card_writer=KeywordCardWriter(), l3=l3, store=store, min_score=0.2)
 
 
 class SessionCase(unittest.TestCase):

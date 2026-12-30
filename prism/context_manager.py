@@ -23,6 +23,10 @@ logger = logging.getLogger(__name__)
 PLACEHOLDER_CHARS = 60
 # a message with fewer words than this may borrow the previous user message for its search
 SHORT_QUERY_WORDS = 6
+# with L3, the pages holding this many of the latest messages stay in L1 ...
+RECENT_MESSAGES = 4
+# ... unless together they are larger than this share of L1
+RECENT_SHARE = 0.35
 # a message made only of these words asks for more of the same, not for anything old
 FILLER_WORDS = {"continue", "go", "on", "ahead", "yes", "ok", "okay", "sure", "next", "more",
                 "please", "thanks", "got", "it"}
@@ -50,9 +54,9 @@ class ContextManager:
         recent_window: int = 4,            # how many recent messages the deciders see
         reply_reserve: int = 0,            # tokens reserved in L1 for assistant reply
         l3: L3 | None = None,              # search index over closed pages (optional)
-        max_hits: int = 3,                 # with L3: most pages a search may select
+        max_hits: int = 3,                 # with L3: search hits that go before the pages of other topics
         min_score: float = 0.3,            # with L3: lowest similarity that counts as a match
-        retrieval_budget: float = 0.35,    # with L3: share of L1 that selected pages may use
+        retrieval_budget: float = 1.0,     # with L3: share of L1 for selected pages; 1.0 = up to high_water
         topic_index: TopicIndex | None = None,  # embeddings of the topic cards; share it with the deciders
         store: Store | None = None,        # saves the conversation; an existing one is restored
     ):
@@ -77,6 +81,7 @@ class ContextManager:
         self._top_pages: set[int] = set()      # pages of the most similar topic, not limited by the budget
         self._last_real_message: str | None = None  # last user message that was not a bare follow-up
         self._moved_this_turn: set[int] = set()
+        self._recent: set[int] = set()         # pages holding the latest messages, chosen when a turn starts
         self.events: list[str] = []
         self.store = store
         self.topic_index = topic_index
@@ -112,6 +117,7 @@ class ContextManager:
             raise L1FullError(
                 f"User message ({msg.tokens} tokens) exceeds L1 max capacity ({self.l1.max_tokens})")
 
+        self._recent = self._recent_pages() if self.l3 is not None else set()
         open_topic = self.topics.open_topic
         # With L3, "continue" or "ok go on" keeps the topic and the pages of the last turn.
         followup = self.l3 is not None and open_topic is not None and is_bare_followup(user_text)
@@ -170,8 +176,9 @@ class ContextManager:
         self._bring_in_needed(scores)
         # 5. over high_water? demote down to low_water
         self._relieve_pressure(scores)
-        if self.reply_reserve > 0:
-            self._make_room(self.reply_reserve, scores, self._protected(self._last_needed))
+        if self.reply_reserve > 0 and not self._make_room(
+                self.reply_reserve, scores, self._protected(self._last_needed)):
+            self._make_room(self.reply_reserve, scores, self._protected(self._last_needed, recent=False))
         self._tail.append(msg)
         if not is_bare_followup(user_text):
             self._last_real_message = user_text
@@ -224,7 +231,7 @@ class ContextManager:
             part.clear()
         self._next_seq, self._open_seq = 0, None
         self._last_scores, self._last_needed = {}, []
-        self._last_hits, self._top_pages = set(), set()
+        self._last_hits, self._top_pages, self._recent = set(), set(), set()
         self._last_real_message = self.save_error = None
         self._log("conversation reset")
         return saved
@@ -448,7 +455,7 @@ class ContextManager:
                     # Only needed pages are left. The user's message matters more, so demote
                     # those too. prepare_context already checked that this makes enough room.
                     in_l1 = set(self.l1.seqs())
-                    if not self._make_room(msg.tokens, scores, self._protected([])):
+                    if not self._make_room(msg.tokens, scores, self._protected([], recent=False)):
                         raise
                     for seq in sorted(in_l1 - set(self.l1.seqs())):
                         self._log(f"demoted needed page {seq}: no room for user message")
@@ -483,12 +490,14 @@ class ContextManager:
 
         1. Every page of the most similar topic, whatever its score. The budget does not
            apply to these; they only have to fit in L1.
-        2. The best search hits, from any topic.
+        2. The best search hits (max_hits), from any topic.
         3. Pages of other closed topics at or above needed_threshold, best topic first.
         4. Older pages of the open topic.
+        5. All further search hits, so that free space goes to the next best matches.
         Within a topic, the best-matching page comes first.
         """
-        query, hits = self._search(msg, action == "continue")
+        query, found = self._search(msg, action == "continue")
+        hits = found[:self.max_hits]
         self._last_hits = set(hits)
         open_id = self.topics.open_topic_id
 
@@ -503,7 +512,7 @@ class ContextManager:
         order = top_pages + hits
         for tid in [t for t in self._wanted_topics(scores) if t != open_id] + [open_id]:
             order += pages(tid)
-        return self._fit(order, msg)
+        return self._fit(order + found, msg)
 
     def _fit(self, order: list[int], msg: Message) -> list[int]:
         """The pages from `order` that fit the budget and the room left in L1."""
@@ -534,7 +543,7 @@ class ContextManager:
         return selected
 
     def _search(self, msg: Message, same_topic: bool) -> tuple[str, list[int]]:
-        """(query used, best pages). A short message with no match, such as "and the second
+        """(query used, every page scoring at least min_score, best first). A short message with no match, such as "and the second
         one?", is searched again together with the last user message that was not a bare
         follow-up, unless the topic just changed: then that message is about something else."""
         queries = [msg.content]
@@ -543,7 +552,7 @@ class ContextManager:
             queries.append(f"{previous}\n{msg.content}")
         try:
             for query in queries:
-                hits = [seq for seq, _ in self.l3.search(query, self.min_score, self.max_hits)]
+                hits = [seq for seq, _ in self.l3.search(query, self.min_score, max(1, self._next_seq))]
                 if hits:
                     return query, hits
         except Exception as exc:
@@ -586,9 +595,27 @@ class ContextManager:
 
     # ================================================================ helpers
 
-    def _protected(self, needed: list[int]) -> set[int]:
-        """Pages that must stay in L1: the open page, the newest pages, and the needed ones."""
+    def _recent_pages(self) -> set[int]:
+        """Pages in L1 that hold the last RECENT_MESSAGES messages. The conversation makes no sense
+        without them, whatever the search finds. Pages that would exceed RECENT_SHARE are left out."""
+        found, messages, tokens = set(), 0, 0
+        for seq in range(self._next_seq - 1, -1, -1):
+            if messages >= RECENT_MESSAGES or self.page_table.where(seq) != "L1":
+                break
+            page = self.l1.get(seq)
+            tokens += page.tokens
+            if tokens > RECENT_SHARE * self.l1.max_tokens:
+                break
+            found.add(seq)
+            messages += len(page.data)
+        return found
+
+    def _protected(self, needed: list[int], recent: bool = True) -> set[int]:
+        """Pages that must stay in L1: the open page, the newest pages, and the needed ones. With L3
+        also the latest messages, which only give way (recent=False) when nothing else is left."""
         protected = set(needed)
+        if recent:
+            protected |= {s for s in self._recent if self.page_table.where(s) == "L1"}
         if self._open_seq is not None:
             protected.add(self._open_seq)
         if self.protect_recent_pages > 0:

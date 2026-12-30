@@ -12,7 +12,7 @@ import time
 import unittest
 from pathlib import Path
 
-from prism import (ContextManager, FakeCardWriter, L1, L2, L3, Message, PageTable, SegmentDecision, Store,
+from prism import (ContextManager, KeywordCardWriter, L1, L2, L3, Message, PageTable, SegmentDecision, Store,
                    StoreError, TopicTable, conversations, reset_all)
 from tests.fulltest import ScriptedRouter, ScriptedSegmenter
 from tests.test_l3 import words_embedder
@@ -30,7 +30,7 @@ class Seg:
         if open_topic is None or self.n % 4 == 0: return SegmentDecision("new")
         if closed and self.n % 7 == 0: return SegmentDecision("return", closed[0].id)
         return SegmentDecision("continue")
-class SlowCards(FakeCardWriter):
+class SlowCards(KeywordCardWriter):
     def write(self, old, pages):
         time.sleep(0.01)
         return super().write(old, pages)
@@ -62,7 +62,7 @@ class StoreCase(unittest.TestCase):
     def manager(self, decisions=None, cid="chat", writer=None, l3=None, max_tokens=500, scores=None, **kw):
         seg, rt = ScriptedSegmenter(decisions), ScriptedRouter(scores)
         m = ContextManager(l1=L1(max_tokens), l2=L2(), topics=TopicTable(), page_table=PageTable(), segmenter=seg,
-                           router=rt, card_writer=writer or FakeCardWriter(), l3=l3, store=self.store(cid), **kw)
+                           router=rt, card_writer=writer or KeywordCardWriter(), l3=l3, store=self.store(cid), **kw)
         m.turn = 0
         return m
 
@@ -150,7 +150,7 @@ class RestoreTests(StoreCase):
         self.crash()
         calls = []
 
-        class Counting(FakeCardWriter):
+        class Counting(KeywordCardWriter):
             def write(self, old, pages):
                 calls.append(1)
                 return super().write(old, pages)

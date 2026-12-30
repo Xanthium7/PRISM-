@@ -103,3 +103,49 @@ def longmemeval(n: int = 60, seed: int = 0, skip: int = 0) -> list[Chat]:
             q = Question(r["question_id"], kind, r["question"], ids, str(r["answer"]), {})
             chats.append(Chat(f"lme-{r['question_id']}", turns, [q], r["question"][:80]))
     return chats
+
+
+REALMEM_DEV = ("Kenta_Tanaka", "Lin_Wanyu")        # the two shortest; the other eight are for the final test
+
+
+def realmem(names: tuple[str, ...] | None = None) -> list[tuple[Chat, list[str]]]:
+    """RealMem: (chat, project of every message). Question ids end in the message id at which they are asked.
+
+    Evidence: RealMem links each question to remembered facts, and each fact to the message it was taken
+    from. Only messages before the question count.
+    """
+    out = []
+    for path in sorted((DATASETS / "realmem").glob("*.json")):
+        if names is not None and path.stem not in names:
+            continue
+        sessions = json.loads(path.read_text(encoding="utf-8"))["dialogues"]
+        turns, projects, source, asked = [], [], {}, []
+        for s in sessions:
+            first, messages = len(turns), s["dialogue_turns"]
+            for j, m in enumerate(messages):
+                if m.get("is_query"):
+                    asked.append((len(turns), m, messages[j + 1]))
+                turns.append(Turn(len(turns), "user" if m["speaker"] == "User" else "assistant", m["content"]))
+                projects.append(s["session_identifier"].split(":")[0])
+            for fact in s["extracted_memory"]:
+                source[s["session_uuid"], str(fact["content"])] = first + _source(fact, messages)
+        questions = []
+        for at, m, reply in asked:
+            ids = {source[f["session_uuid"], str(f["content"])] for f in reply["memory_used"]}
+            ids = tuple(sorted(i for i in ids if i < at))
+            if ids:
+                questions.append(Question(f"realmem-{path.stem}-{at}", m["category_name"], m["content"], ids, "", {"at": at}))
+        out.append((Chat(f"realmem-{path.stem}", turns, questions, path.stem), projects))
+    return out
+
+
+def _source(fact: dict, messages: list[dict]) -> int:
+    """Position of the message a fact was taken from. source_turn usually counts from 1, sometimes from 0,
+    so the saved copy of the message's beginning decides."""
+    start = (fact.get("source_content_snapshot") or "").rstrip(".…")[:60]
+    n = fact.get("source_turn")
+    near = [n - 1, n] if isinstance(n, int) else []
+    for i in near + list(range(len(messages))):
+        if start and 0 <= i < len(messages) and messages[i]["content"].startswith(start):
+            return i
+    return min(max((n or 1) - 1, 0), len(messages) - 1)

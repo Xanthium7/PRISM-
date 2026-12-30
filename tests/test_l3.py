@@ -8,7 +8,7 @@ import random
 import re
 import unittest
 
-from prism import ContextManager, FakeCardWriter, L1, L2, L3, Message, PageBlock, PageTable, TopicCard, TopicTable
+from prism import ContextManager, KeywordCardWriter, L1, L2, L3, Message, PageBlock, PageTable, TopicCard, TopicTable
 from prism.context_manager import is_bare_followup
 from prism.storage.l3 import _chunk_page
 from tests.fulltest import ScriptedRouter, ScriptedSegmenter
@@ -139,7 +139,7 @@ class IndexTests(unittest.TestCase):
 def manager(l3, decisions, writer=None, max_tokens=500, scores=None, **kw):
     seg, rt = ScriptedSegmenter(decisions), ScriptedRouter(scores)
     m = ContextManager(l1=L1(max_tokens), l2=L2(), topics=TopicTable(), page_table=PageTable(),
-                       segmenter=seg, router=rt, card_writer=writer or FakeCardWriter(), l3=l3, **kw)
+                       segmenter=seg, router=rt, card_writer=writer or KeywordCardWriter(), l3=l3, **kw)
 
     def turn(user, reply=None):
         seg.turn += 1
@@ -240,10 +240,52 @@ class RetrievalTests(ConversationCase):
         self.assertTrue(any("walnut" in text for text in prompt))
         self.assertEqual(self.in_l1(), [0], "unrelated pages stay out even though L1 has space")
 
-    def test_at_most_three_pages_from_search(self):
-        self.build([(i, f"budget report number{i}", 30) for i in range(1, 6)])
+    def test_search_hits_fill_the_free_space(self):
+        self.build([(i, f"budget report number{i}", 100) for i in range(1, 6)])
         self.turn("show the budget report please now")
-        self.assertEqual(len(self.in_l1()), 3)
+        self.assertEqual(len(self.in_l1()), 5, "all five match and there is room")
+
+    def test_filling_stops_at_high_water(self):
+        self.build([(i, f"budget report number{i}", 100) for i in range(1, 12)])
+        self.turn("show the budget report please now")
+        self.assertEqual(len(self.in_l1()), 8, "8 pages of 100 tokens and the message stay under 850")
+        self.assertLessEqual(self.m.l1.utilization(), 0.85)
+
+    def test_other_topics_come_before_the_fourth_hit(self):
+        self.build([(i, f"budget report number{i}", 100) for i in range(1, 6)] + [(6, "z", 100)], scores={8: {6: 0.6}}, max_hits=1)
+        self.turn("show the budget report please now")
+        self.assertEqual(self.m._last_needed[0], 5, "the top topic is first")
+        self.assertEqual(len(self.m._last_hits), 1)
+        self.assertEqual(len(self.m._last_needed), 6)
+
+    def test_the_latest_messages_stay_however_good_the_matches_are(self):
+        self.build([(i, f"budget report number{i}", 100) for i in range(1, 12)])
+        for text in ("alpha", "beta", "gamma", "delta"):
+            self.m.segmenter.decisions[self.m.segmenter.turn + 1] = "new"
+            self.turn(pad(text, 50))
+        self.m.segmenter.decisions[self.m.segmenter.turn + 1] = "new"
+        prompt = " ".join(self.turn("show the budget report please now"))
+        for text in ("alpha", "beta", "gamma", "delta"):
+            self.assertIn(text, prompt)
+        self.assertIn("budget report number", prompt)
+
+    def test_latest_messages_over_their_share_are_not_all_kept(self):
+        self.build([(1, "violin strings", 100)])
+        for text in ("alpha", "beta", "gamma"):
+            self.m.segmenter.decisions[self.m.segmenter.turn + 1] = "new"
+            self.turn(pad(text, 150))
+        self.m.segmenter.decisions[self.m.segmenter.turn + 1] = "new"
+        self.turn("which violin strings")
+        self.assertEqual(len(self.m._recent), 2, "a third page of 150 tokens would be over 350")
+
+    def test_latest_messages_give_way_to_a_large_user_message(self):
+        self.build([(1, "a", 100)])
+        for text in ("alpha", "beta"):
+            self.m.segmenter.decisions[self.m.segmenter.turn + 1] = "new"
+            self.turn(pad(text, 150))
+        self.m.segmenter.decisions[self.m.segmenter.turn + 1] = "new"
+        prompt = self.turn(pad("large", 900))
+        self.assertTrue(any("large" in t for t in prompt), "the message is accepted, not refused")
 
     def test_every_page_of_the_top_topic_comes_in_whatever_its_score(self):
         self.build([(1, f"chapter{i}", 100) for i in range(6)] + [(2, "b", 100)], scores={9: {1: 0.05, 2: 0.04}})
@@ -258,7 +300,7 @@ class RetrievalTests(ConversationCase):
 
     def test_other_topics_need_the_threshold_and_the_budget(self):
         self.build([(1, "a", 100), (2, "b", 300), (3, "c", 100), (4, "d", 100)],
-                   scores={6: {1: 0.9, 2: 0.8, 3: 0.7, 4: 0.49}})
+                   scores={6: {1: 0.9, 2: 0.8, 3: 0.7, 4: 0.49}}, retrieval_budget=0.35)
         self.turn("completely different words")
         self.assertEqual(self.m._last_needed, [0, 1], "topic 3 is over the 350 budget, topic 4 below the threshold")
 
@@ -296,32 +338,32 @@ class RetrievalTests(ConversationCase):
         self.assertEqual(self.m._last_needed, [1, 0, 2])
 
     def test_best_hit_may_exceed_the_budget_after_the_top_topic(self):
-        self.build([(1, "violin strings", 400), (2, "drum kit", 100)], scores={4: {2: 0.9}})
+        self.build([(1, "violin strings", 400), (2, "drum kit", 100)], scores={4: {2: 0.9}}, retrieval_budget=0.35)
         self.turn("which violin strings")
         self.assertEqual(self.m._last_needed, [1, 0])
 
     def test_best_hit_may_exceed_the_budget_but_not_the_ceiling(self):
-        self.build([(1, "violin strings", 600), (2, "drum kit", 100)])
+        self.build([(1, "violin strings", 600), (2, "drum kit", 100)], retrieval_budget=0.35)
         self.turn("which violin strings")
         self.assertEqual(self.in_l1(), [0], "600 tokens is over the 350 budget but fits under 850")
         self.l3 = L3(embedder=words_embedder)
-        self.build([(1, "violin strings", 900), (2, "drum kit", 100)])
+        self.build([(1, "violin strings", 900), (2, "drum kit", 100)], retrieval_budget=0.35)
         self.assertIn("which violin strings", self.turn("which violin strings"))
         self.assertEqual(self.in_l1(), [])
         self.assertTrue(any("no room for page 0" in e for e in self.m.events))
 
     def test_only_the_best_hit_may_exceed_the_budget(self):
-        self.build([(1, "violin strings", 380), (2, "violin strings case", 380)])
+        self.build([(1, "violin strings", 380), (2, "violin strings case", 380)], retrieval_budget=0.35)
         self.turn("which violin strings")
         self.assertEqual(len(self.in_l1()), 1)
 
     def test_a_page_of_another_topic_may_not_exceed_the_budget(self):
-        self.build([(1, "a", 400), (2, "b", 100)], scores={4: {1: 0.8, 2: 0.9}})
+        self.build([(1, "a", 400), (2, "b", 100)], scores={4: {1: 0.8, 2: 0.9}}, retrieval_budget=0.35)
         self.turn("completely different words")
         self.assertEqual(self.in_l1(), [1], "400 tokens is over the 350 budget")
 
     def test_a_selected_page_is_kept_before_one_that_was_not_selected(self):
-        self.build([(1, "a", 400), (2, "violin", 100), (3, "c", 100)], scores={5: {1: 0.8, 2: 0.1, 3: 0.9}})
+        self.build([(1, "a", 400), (2, "violin", 100), (3, "c", 100)], scores={5: {1: 0.8, 2: 0.1, 3: 0.9}}, retrieval_budget=0.35)
         for seq in (0, 1, 2):                              # page 0 is over the budget, so never selected
             self.m.move(seq, self.m.l2, self.m.l1)
         self.turn("which violin")

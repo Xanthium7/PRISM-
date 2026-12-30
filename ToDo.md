@@ -28,5 +28,5 @@
 | **L2 Archival Storage** | ✅ Done | Unbounded in-memory cold storage for evicted pages | `U4` |
 | **PageTable & LocationBook** | ✅ Done | Bidirectional tracking of pages across L1 and L2 | `U5`, `U6` |
 | **Laya System-One Decider** | ✅ Done | Fast heuristic topic router & segmenter using ONNX/Laya | `L1–L5` |
-| **Gemini Structured Output** | ✅ Done | `GeminiCardWriter` using Google GenAI SDK & Pydantic schema | Verified in `dummy_test.py` |
+| **Gemini Structured Output** | ✅ Done | `GeminiCardWriter` using Google GenAI SDK & Pydantic schema | Used by `chat.py --gemini` |
 | **Unit Test Suite** | ✅ Done | 47 tests verifying invariants, watermarks, paging, & recovery | **47/47 Passing** |

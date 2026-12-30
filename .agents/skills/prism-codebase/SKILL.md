@@ -36,7 +36,7 @@ prism/
     topic_table.py   — TopicTable: single-open-topic lifecycle manager
   deciders/
     interfaces.py    — Segmenter, Router, CardWriter (Protocols) + SegmentDecision
-    fakes.py         — KeywordSegmenter, KeywordRouter, FakeCardWriter (offline heuristics)
+    keywords.py      — KeywordSegmenter, KeywordRouter, KeywordCardWriter (offline heuristics)
     search_decider.py — SearchSegmenter, SearchRouter (EmbeddingGemma; what the chat uses)
     laya_decider.py  — LayaSegmenter, LayaRouter (kept for comparison)
     llm.py           — LLMCardWriter, GeminiCardWriter (topic cards written by Gemini)
@@ -111,7 +111,7 @@ class CardWriter(Protocol):
 - `KeywordSegmenter`: word-overlap with stopword removal + rudimentary s-stemming.
   `continue` if overlap ≥ 0.2, `return` if closed topic scores ≥ 0.34 and beats open score, else `new`.
 - `KeywordRouter`: `min(1.0, 2 × word_overlap)` per topic card.
-- `FakeCardWriter`: top-6 frequent words as entities, user messages as key_facts.
+- `KeywordCardWriter`: the 6 words found in most messages as entities, user messages as key_facts.
 
 Most tests (U, S, R, B, P, T, C) use `ScriptedSegmenter` / `ScriptedRouter` instead —
 deterministic per-turn overrides that keep tests decider-agnostic.
@@ -191,8 +191,8 @@ Previously accessed internal attribute: `scores = h.mgr._last_scores`.
 ### 🟡 MEDIUM — Page Split Is Deferred (Architectural Constraint)
 A split only triggers at the START of the NEXT turn (when `open_page.tokens >= max_page_tokens` is checked during `_apply_segmentation`). A reply that pushes a page over `max_page_tokens` does NOT immediately split it mid-turn. The page can exceed its nominal size by up to one reply's worth of tokens within a turn.
 
-### 🟢 LOW — FakeCardWriter Exact-String Dedup (Documented Limitation)
-`key_facts` deduplication uses `dict.fromkeys()` (exact string equality). Semantically similar facts with varying casing or punctuation are not deduplicated by the fake.
+### 🟢 LOW — KeywordCardWriter Exact-String Dedup (Documented Limitation)
+`key_facts` deduplication uses `dict.fromkeys()` (exact string equality). Semantically similar facts with varying casing or punctuation are not deduplicated.
 
 ---
 

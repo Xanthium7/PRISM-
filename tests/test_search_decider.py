@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from prism import (ContextManager, EmbeddingError, FakeCardWriter, GemmaEmbedder, L1, L2, L3, Message, PageTable,
+from prism import (ContextManager, EmbeddingError, KeywordCardWriter, GemmaEmbedder, L1, L2, L3, Message, PageTable,
                    SearchRouter, SearchSegmenter, SessionManager, Store, Topic, TopicCard, TopicIndex, TopicTable, reset_all)
 from prism import chat, embedding
 from tests.test_l3 import page, words_embedder
@@ -116,7 +116,7 @@ class ManagerCase(unittest.TestCase):
     def manager(self, model=None, l1=2000, store=None, **kw):
         model = model or WordsModel()
         kw.setdefault("protect_recent_pages", 0)
-        kw.setdefault("card_writer", FakeCardWriter())
+        kw.setdefault("card_writer", KeywordCardWriter())
         index = TopicIndex(model, store and store.l3_path, store and store.topics_collection)
         m = ContextManager(l1=L1(l1), l2=L2(), topics=TopicTable(), page_table=PageTable(), segmenter=SearchSegmenter(index),
                            router=SearchRouter(index), l3=L3(embedder=model), needed_threshold=0.25, topic_index=index,

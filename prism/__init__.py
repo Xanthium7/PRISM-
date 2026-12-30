@@ -2,7 +2,7 @@
 from .context_manager import ContextManager
 from .deciders import (
     CardWriter,
-    FakeCardWriter,
+    KeywordCardWriter,
     KeywordRouter,
     KeywordSegmenter,
     LayaRouter,
@@ -68,7 +68,7 @@ __all__ = [
     "TopicCardOutput",
     "KeywordSegmenter",
     "KeywordRouter",
-    "FakeCardWriter",
+    "KeywordCardWriter",
     "ChunkResult",
     "L4Config",
     "LocalRAG",

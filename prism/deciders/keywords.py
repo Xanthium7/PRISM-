@@ -1,8 +1,4 @@
-"""Offline stand-ins for Laya and the card-writing LLM.
-
-Uses simple keyword overlap and frequency counting so the system runs without any API.
-Crude on purpose: they exist to exercise the manager and test invariants.
-"""
+"""Deciders and card writer that work with shared words only, without a model or an API."""
 from __future__ import annotations
 
 import re
@@ -82,13 +78,15 @@ class KeywordRouter:
         return {t.id: min(1.0, 2 * overlap(msg_words, words(t.card.as_text()))) for t in topics}
 
 
-class FakeCardWriter:
+class KeywordCardWriter:
+    """Describes a topic by the words used in most of its messages. Same pages, same card."""
+
     def write(self, old_card: TopicCard | None, pages: list[PageBlock]) -> TopicCard:
         if not pages:
             return old_card if old_card is not None else TopicCard(label="Empty topic")
-        all_text = " ".join(m.content for p in pages for m in p.data)
+        counts = Counter(w for p in pages for m in p.data for w in words(m.content))
         user_texts = [m.content for p in pages for m in p.data if m.role == "user"]
-        top = [w for w, _ in Counter(words(all_text)).most_common(6)]
+        top = sorted(counts, key=lambda w: (-counts[w], w))[:6]
         entities = list(dict.fromkeys((old_card.entities if old_card else []) + top))[:10]
         facts = list(dict.fromkeys((old_card.key_facts if old_card else []) + [t[:80] for t in user_texts]))
         return TopicCard(

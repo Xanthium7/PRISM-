@@ -1,5 +1,5 @@
 """Deciders sub-package: segmenters, routers, and card writers."""
-from .fakes import FakeCardWriter, KeywordRouter, KeywordSegmenter
+from .keywords import KeywordCardWriter, KeywordRouter, KeywordSegmenter
 from .interfaces import CardWriter, Router, SegmentDecision, Segmenter
 from .laya_decider import (
     LayaRouter,
@@ -38,7 +38,7 @@ __all__ = [
     "TopicCardOutput",
     "KeywordSegmenter",
     "KeywordRouter",
-    "FakeCardWriter",
+    "KeywordCardWriter",
     "ChunkResult",
     "GoogleProvider",
     "L4Config",

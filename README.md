@@ -31,7 +31,7 @@
    - [KeywordSegmenter & LayaSegmenter](#keywordsegmenter--layasegmenter)
    - [SearchSegmenter, SearchRouter & TopicIndex (used by the chat)](#searchsegmenter-and-searchrouter-used-by-the-chat)
    - [Router Protocol, KeywordRouter & LayaRouter](#router-protocol-keywordrouter--layarouter)
-   - [CardWriter Protocol, FakeCardWriter & LLMCardWriter](#cardwriter-protocol-fakecardwriter--llmcardwriter)
+   - [CardWriter Protocol, KeywordCardWriter & LLMCardWriter](#cardwriter-protocol-keywordcardwriter--llmcardwriter)
 6. [Orchestrator: ContextManager (`prism.context_manager`)](#6-orchestrator-contextmanager-prismcontext_manager)
    - [Class Responsibilities & State Attributes](#class-responsibilities--state-attributes)
    - [Public API Methods](#public-api-methods)
@@ -536,7 +536,9 @@ Defined in `prism/storage/l3.py`. L3 is a search index over the original text of
   2. up to 3 pages (`max_hits`) whose best chunk scores at least `min_score` (0.3), from any topic
   3. pages of other closed topics at or above `needed_threshold`, most probable topic first
   4. older pages of the open topic
-- Steps 2 to 4 share 35% of L1 (`retrieval_budget`). Only the best search hit may go over that.
+  5. every further page that scores at least `min_score`, best first
+- **Filling the space**: these pages may fill L1 up to `high_water` (85%). Until 2026-12-30 steps 2 to 4 could use only 35%, which left matching pages out: see `tests/Evaluation/`. `retrieval_budget` sets a lower limit if you want one.
+- **Latest messages**: the pages holding the last 4 messages stay in L1 whatever the search finds, unless together they are over 35% of L1.
 - **Long messages**: a message over 1,000 characters (300 tokens with Laya) is not used to pick a topic. The topic stays the same and the L3 search looks for old pages. The search handles a long message in pieces.
 - **Bare follow-ups**: with L3 on, messages like "continue" or "ok go on" skip segmentation, routing and search. They keep the pages of the last turn and bring in nothing new.
 - An L3 error is written to `events` and never fails the turn.
@@ -673,7 +675,7 @@ classDiagram
     class KeywordRouter {
         +score(...) dict~int, float~
     }
-    class FakeCardWriter {
+    class KeywordCardWriter {
         +write(...) TopicCard
     }
     class LayaSegmenter {
@@ -706,7 +708,7 @@ classDiagram
     Router <|.. KeywordRouter
     Router <|.. LayaRouter
     Router <|.. SearchRouter
-    CardWriter <|.. FakeCardWriter
+    CardWriter <|.. KeywordCardWriter
     CardWriter <|.. LLMCardWriter
 ```
 
@@ -740,7 +742,7 @@ class Segmenter(Protocol):
 ### `KeywordSegmenter` & `LayaSegmenter`
 
 #### `KeywordSegmenter`
-Defined in [`prism/deciders/fakes.py:L38-L72`](file:///d:/Projects/PRISM/files/prism/deciders/fakes.py#L38-L72). Fast, zero-dependency offline implementation based on vocabulary overlap:
+Defined in [`prism/deciders/keywords.py:L34-L68`](file:///d:/Projects/PRISM/files/prism/deciders/keywords.py#L34-L68). Fast, zero-dependency offline implementation based on vocabulary overlap:
 1. Filters out English stopwords (e.g. `the`, `and`, `with`, `about`).
 2. Computes the word overlap between `new_msg` and the current topic (`open_score`).
 3. Computes the word overlap against each closed topic card (`s`).
@@ -793,7 +795,7 @@ class Router(Protocol):
 Returns a mapping of `{topic_id: probability_needed}` where probability is between `0.0` and `1.0`. Any topic scoring `>= needed_threshold` (default `0.5`) is deemed **wanted**, causing its pages to be pulled from `L2` into `L1`.
 
 #### `KeywordRouter`
-Defined in [`prism/deciders/fakes.py:L74-L83`](file:///d:/Projects/PRISM/files/prism/deciders/fakes.py#L74-L83).  
+Defined in [`prism/deciders/keywords.py:L70-L79`](file:///d:/Projects/PRISM/files/prism/deciders/keywords.py#L70-L79).  
 Computes `min(1.0, 2 * overlap(msg_words, words(topic.card.as_text())))`.
 
 #### `LayaRouter`
@@ -803,7 +805,7 @@ On a CPU, Laya takes roughly a second per topic for each message. A GPU is much 
 
 ---
 
-### `CardWriter` Protocol, `FakeCardWriter` & `LLMCardWriter`
+### `CardWriter` Protocol, `KeywordCardWriter` & `LLMCardWriter`
 Defined in [`prism/deciders/interfaces.py:L39-L42`](file:///d:/Projects/PRISM/files/prism/deciders/interfaces.py#L39-L42).  
 Called synchronously when a topic closes to synthesize or update its [`TopicCard`](file:///d:/Projects/PRISM/files/prism/models.py#L39-L51).
 
@@ -813,9 +815,9 @@ class CardWriter(Protocol):
     def write(self, old_card: TopicCard | None, pages: list[PageBlock]) -> TopicCard: ...
 ```
 
-#### `FakeCardWriter`
-Defined in [`prism/deciders/fakes.py:L85-L101`](file:///d:/Projects/PRISM/files/prism/deciders/fakes.py#L85-L101).  
-Extracts top 6 most frequent non-stopwords as entities, records first 80 characters of user messages as key facts, and labels the card with the top 3 entities.
+#### `KeywordCardWriter`
+Defined in [`prism/deciders/keywords.py:L81-L98`](file:///d:/Projects/PRISM/files/prism/deciders/keywords.py#L81-L98).  
+Takes the 6 words (without stopwords) that appear in most messages as entities, ties in alphabetical order, so every run writes the same card. Records first 80 characters of user messages as key facts, and labels the card with the top 3 entities.
 
 #### `LLMCardWriter`
 Defined in [`prism/deciders/llm.py:L22-L42`](file:///d:/Projects/PRISM/files/prism/deciders/llm.py#L22-L42).  

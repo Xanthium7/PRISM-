@@ -21,7 +21,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from prism import (  # noqa: E402
-    ContextManager, EmbeddingError, FakeCardWriter, GeminiCardWriter, GemmaEmbedder, KeywordRouter, KeywordSegmenter,
+    ContextManager, EmbeddingError, KeywordCardWriter, GeminiCardWriter, GemmaEmbedder, KeywordRouter, KeywordSegmenter,
     L1, L1FullError, L2, LayaRouter, LayaSegmenter, PageTable, SearchRouter, SearchSegmenter, SessionManager,
     StoreError, TopicIndex, TopicTable)
 
@@ -194,7 +194,7 @@ def main() -> None:
     parser.add_argument("--l1", type=int, default=1000, help="Size of L1 in tokens (default 1000)")
     args = parser.parse_args()
 
-    writer = GeminiCardWriter() if args.gemini else FakeCardWriter()
+    writer = GeminiCardWriter() if args.gemini else KeywordCardWriter()
     embedder, parts, limits = deciders("laya" if args.laya else "keywords" if args.keywords else "gemma")
 
     def build(store, l3):

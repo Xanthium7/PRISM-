@@ -24,7 +24,7 @@
    - [SegmentDecision & Segmenter Protocol](#segmentdecision--segmenter-protocol)
    - [KeywordSegmenter](#keywordsegmenter)
    - [Router Protocol & KeywordRouter](#router-protocol--keywordrouter)
-   - [CardWriter Protocol, FakeCardWriter & LLMCardWriter](#cardwriter-protocol-fakecardwriter--llmcardwriter)
+   - [CardWriter Protocol, KeywordCardWriter & LLMCardWriter](#cardwriter-protocol-keywordcardwriter--llmcardwriter)
 6. [Orchestrator: ContextManager (`prism.context_manager`)](#6-orchestrator-contextmanager-prismcontext_manager)
    - [Class Responsibilities & State Attributes](#class-responsibilities--state-attributes)
    - [Public API Methods](#public-api-methods)
@@ -556,7 +556,7 @@ classDiagram
     class KeywordRouter {
         +score(...) dict~int, float~
     }
-    class FakeCardWriter {
+    class KeywordCardWriter {
         +write(...) TopicCard
     }
     class LLMCardWriter {
@@ -565,7 +565,7 @@ classDiagram
     }
     Segmenter <|.. KeywordSegmenter
     Router <|.. KeywordRouter
-    CardWriter <|.. FakeCardWriter
+    CardWriter <|.. KeywordCardWriter
     CardWriter <|.. LLMCardWriter
 ```
 
@@ -597,7 +597,7 @@ class Segmenter(Protocol):
 ---
 
 ### `KeywordSegmenter`
-Defined in [`prism/deciders/fakes.py:L38-L72`](file:///d:/Projects/PRISM/files/prism/deciders/fakes.py#L38-L72). Fast, zero-dependency offline implementation based on vocabulary overlap:
+Defined in [`prism/deciders/keywords.py:L34-L68`](file:///d:/Projects/PRISM/files/prism/deciders/keywords.py#L34-L68). Fast, zero-dependency offline implementation based on vocabulary overlap:
 1. Filters out English stopwords (e.g. `the`, `and`, `with`, `about`).
 2. Computes the word overlap between `new_msg` and the current topic (`open_score`).
 3. Computes the word overlap against each closed topic card (`s`).
@@ -623,12 +623,12 @@ class Router(Protocol):
 Returns a mapping of `{topic_id: probability_needed}` where probability is between `0.0` and `1.0`. Any topic scoring `>= needed_threshold` (default `0.5`) is deemed **wanted**, causing its pages to be pulled from `L2` into `L1`.
 
 #### `KeywordRouter`
-Defined in [`prism/deciders/fakes.py:L74-L83`](file:///d:/Projects/PRISM/files/prism/deciders/fakes.py#L74-L83).  
+Defined in [`prism/deciders/keywords.py:L70-L79`](file:///d:/Projects/PRISM/files/prism/deciders/keywords.py#L70-L79).  
 Computes `min(1.0, 2 * overlap(msg_words, words(topic.card.as_text())))`.
 
 ---
 
-### `CardWriter` Protocol, `FakeCardWriter` & `LLMCardWriter`
+### `CardWriter` Protocol, `KeywordCardWriter` & `LLMCardWriter`
 Defined in [`prism/deciders/interfaces.py:L39-L42`](file:///d:/Projects/PRISM/files/prism/deciders/interfaces.py#L39-L42).  
 Called synchronously when a topic closes to synthesize or update its [`TopicCard`](file:///d:/Projects/PRISM/files/prism/models.py#L39-L51).
 
@@ -638,9 +638,9 @@ class CardWriter(Protocol):
     def write(self, old_card: TopicCard | None, pages: list[PageBlock]) -> TopicCard: ...
 ```
 
-#### `FakeCardWriter`
-Defined in [`prism/deciders/fakes.py:L85-L101`](file:///d:/Projects/PRISM/files/prism/deciders/fakes.py#L85-L101).  
-Extracts top 6 most frequent non-stopwords as entities, records first 80 characters of user messages as key facts, and labels the card with the top 3 entities.
+#### `KeywordCardWriter`
+Defined in [`prism/deciders/keywords.py:L81-L98`](file:///d:/Projects/PRISM/files/prism/deciders/keywords.py#L81-L98).  
+Takes the 6 words (without stopwords) that appear in most messages as entities, ties in alphabetical order, so every run writes the same card. Records first 80 characters of user messages as key facts, and labels the card with the top 3 entities.
 
 #### `LLMCardWriter`
 Defined in [`prism/deciders/llm.py:L22-L42`](file:///d:/Projects/PRISM/files/prism/deciders/llm.py#L22-L42).  

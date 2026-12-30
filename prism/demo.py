@@ -26,7 +26,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from prism import (
     ContextManager,
-    FakeCardWriter,
+    KeywordCardWriter,
     KeywordRouter,
     KeywordSegmenter,
     L1,
@@ -110,7 +110,7 @@ def main() -> None:
         page_table=PageTable(),
         segmenter=segmenter,
         router=router,
-        card_writer=FakeCardWriter(),
+        card_writer=KeywordCardWriter(),
         needed_threshold=0.4,
         protect_recent_pages=1,
         l3=l3,

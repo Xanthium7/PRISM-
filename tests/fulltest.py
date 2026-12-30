@@ -23,6 +23,7 @@ import json
 import os
 import random
 import re
+import subprocess
 import sys
 import time
 import unittest
@@ -35,7 +36,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from prism import (ContextManager, FakeCardWriter, KeywordRouter, KeywordSegmenter, L1, L1FullError, L2,
+from prism import (ContextManager, KeywordCardWriter, KeywordRouter, KeywordSegmenter, L1, L1FullError, L2,
                    Message, PageBlock, PageTable, SegmentDecision, TopicTable)
 from prism.deciders import (
     LLMCardWriter,
@@ -318,10 +319,10 @@ class ScriptedRouter:
 
 
 class SpyCardWriter:
-    """Wraps FakeCardWriter and remembers which pages each call received."""
+    """Wraps KeywordCardWriter and remembers which pages each call received."""
 
     def __init__(self):
-        self.inner, self.calls = FakeCardWriter(), []
+        self.inner, self.calls = KeywordCardWriter(), []
 
     def write(self, old_card, pages):
         self.calls.append(dict(pages=[p.seq for p in pages], old_covered=old_card.covered_through if old_card else None))
@@ -437,7 +438,7 @@ class PrismCase(unittest.TestCase):
         seg = seg if hasattr(seg, "decide") else ScriptedSegmenter(seg)
         rt = rt if hasattr(rt, "score") else ScriptedRouter(rt)
         mgr = ContextManager(l1=L1(max_tokens, high, low), l2=L2(), topics=TopicTable(), page_table=PageTable(),
-                             segmenter=seg, router=rt, card_writer=writer or FakeCardWriter(), **kw)
+                             segmenter=seg, router=rt, card_writer=writer or KeywordCardWriter(), **kw)
         return Harness(self, mgr, label, quiet)
 
 
@@ -1037,9 +1038,9 @@ class TestDeciders(PrismCase):
         self.eq(score("goa beach"), 1.0, "everything shared: capped at 1.0")
         self.eq(rt.score([], [], Message("user", "x")), {}, "no topics: empty result")
 
-    def test_D3_FakeCardWriter_edge_cases(self):
+    def test_D3_KeywordCardWriter_edge_cases(self):
         """The offline card writer handles empty input, dedupes facts and caps entities."""
-        w = FakeCardWriter()
+        w = KeywordCardWriter()
         self.eq(w.write(None, []).label, "Empty topic", "no pages and no old card: default card")
         old = TopicCard(label="old", key_facts=["fact"], covered_through=3)
         self.check(w.write(old, []) is old, "no pages: the old card is returned unchanged")
@@ -1050,6 +1051,14 @@ class TestDeciders(PrismCase):
         self.eq(c.covered_through, 5, "covered_through is the highest page seq")
         many = [PageBlock(seq=i, topic_id=1, data=[Message("user", f"word{chr(97 + i)}x wordb{chr(97 + i)}y")], is_open=False) for i in range(12)]
         self.check(len(w.write(None, many).entities) <= 10, "entities are capped at 10")
+        often = [PageBlock(seq=0, topic_id=1, data=[Message("user", "zebra " + " ".join(f"rare{chr(97 + i)}{chr(97 + j)}x" for j in range(8)))
+                                                    for i in range(5)], is_open=False)]
+        self.eq(w.write(None, often).entities[0], "zebra", "the word used in most messages comes first")
+        code = ("from prism import KeywordCardWriter, Message, PageBlock; print(KeywordCardWriter().write(None, "
+                "[PageBlock(0, 1, [Message('user', 'violin guitar piano drum flute cello harp banjo oboe tuba')])]).entities)")
+        runs = {subprocess.run([sys.executable, "-B", "-c", code], cwd=ROOT_DIR, capture_output=True, text=True, check=True,
+                               env={**os.environ, "PYTHONHASHSEED": seed}).stdout for seed in ("1", "2", "3")}
+        self.eq(len(runs), 1, "every run writes the same card")
 
     def test_D4_LayaSegmenter_decision_rules(self):
         """LayaSegmenter: return if a closed topic wins, else continue if it is a follow-up, else new."""
@@ -1293,7 +1302,7 @@ class TestEndToEnd(PrismCase):
     def test_E1_realistic_conversation_with_the_keyword_deciders(self):
         """Six turns across four subjects with a small L1: invariants hold every turn and old context returns when asked for."""
         h = self.mk(max_tokens=130, high=0.7, low=0.5, protect_recent_pages=1,
-                    seg=KeywordSegmenter(), rt=KeywordRouter(), writer=FakeCardWriter())
+                    seg=KeywordSegmenter(), rt=KeywordRouter(), writer=KeywordCardWriter())
         script = [
             ("Tell me about Goa beaches Anjuna nightlife and Baga water sports", "Anjuna has trance parties. Baga offers parasailing."),
             ("Explain quantum computing qubits superposition entanglement", "Qubits use superposition and entanglement."),
