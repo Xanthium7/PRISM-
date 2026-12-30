@@ -19,6 +19,7 @@ For writing the paper. Each step gives the question, the data, the result, the c
 | 9 | 2026-12-30 | Whole topics, best first? | Built; passed its rule, but tied with plain search |
 | 10 | 2026-12-30 | Why were messages still missed? | 3 best search hits first, then topics |
 | 11 | 2026-12-30 | Can clearer rules stop projects from splitting? | No, taken out again. Likely cause: the topic cards forget |
+| 12 | 2026-12-30 | Do fuller topic cards stop the splitting? | Much less splitting, but the rule failed narrowly. Kept for now, to be tested on other messages |
 
 ## 1. Finding an old topic
 - **Data:** our own 124 messages, written by an AI assistant. 76 to choose limits, 48 to check.
@@ -123,7 +124,7 @@ With LLM cards the old picker still mixed projects (62% and 50% of a topic from 
 - **Data:** the same messages as step 11, but Lin's chat only to message 238 of 250, because the free limit ran out. Pass rule written first: [rule.md](04-topic-loading/rule.md).
 - **Result:** much less splitting (Lin 66% to 74%, Kenta 75% to 89%), but the rule failed: 89.5% clean topics in Kenta instead of 90%, and one complete question fewer (80 of 85 against 81; corrected 66 of 70 against 67).
 - **Weakness:** the old cards already complete 95% here, so this test can hardly show a gain in answers.
-- **Choice:** open.
+- **Choice:** kept for now, not proven. Next: old against new cards on messages 250 to 500.
 - **Source:** [04](04-topic-loading/report.md)
 
 ## What the paper can and cannot say so far

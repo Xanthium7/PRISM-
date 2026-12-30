@@ -33,8 +33,8 @@ Why PRISM works the way it does: what we tested, what we measured and what we de
 | 2026-12-26 | Keep Laya for follow-ups | 01 | Withdrawn: 02 and 03 found no gain |
 | 2026-12-26 | Raise the stay limit from 0.10 to 0.14 | 03 | Built on branch `gemma-search` |
 | 2026-12-26 | Don't add Laya or a pointing-word rule for same or new | 03 | Decided: no clear gain |
-| 2026-12-30 | Pick topics with Gemini Decision and load whole topics, best score first | 04 | Built on branch `topic-loading`, not in `main` |
-| 2026-12-30 | Remove Laya from PRISM | 02, 03: no clear gain, about a second per topic for each message | Done on branch `topic-loading`. The results stay here |
+| 2026-12-30 | Pick topics with Gemini Decision and load whole topics, best score first | 04 | Built, in `main`. Used by `chat.py --decision`; plain `chat.py` still uses similarity of the cards |
+| 2026-12-30 | Remove Laya from PRISM | 02, 03: no clear gain, about a second per topic for each message | Done. The results stay here |
 | 2026-12-30 | Correct RealMem's answer places before using its numbers | 04 | Done by word overlap, not checked by hand |
 
 ## Running the old Laya scripts
