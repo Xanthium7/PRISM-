@@ -83,6 +83,8 @@ class ContextManager:
         self._top_pages: set[int] = set()      # pages of the most similar topic, not limited by the budget
         self._last_real_message: str | None = None  # last user message that was not a bare follow-up
         self._moved_this_turn: set[int] = set()
+        self._card_failures = 0                # failed attempts in a row to write a topic card
+        self._card_wait = 0                    # messages to let pass before the next attempt
         self._recent: set[int] = set()         # pages holding the latest messages, chosen when a turn starts
         self.events: list[str] = []
         self.store = store
@@ -119,6 +121,7 @@ class ContextManager:
             raise L1FullError(
                 f"User message ({msg.tokens} tokens) exceeds L1 max capacity ({self.l1.max_tokens})")
 
+        self._retry_card()
         self._recent = self._recent_pages() if self.l3 is not None else set()
         open_topic = self.topics.open_topic
         # With L3, "continue" or "ok go on" keeps the topic and the pages of the last turn.
@@ -239,6 +242,7 @@ class ContextManager:
         self._last_scores, self._last_needed = {}, []
         self._last_hits, self._top_pages, self._recent = set(), set(), set()
         self._last_real_message = self.save_error = None
+        self._card_failures = self._card_wait = 0
         self._log("conversation reset")
         return saved
 
@@ -333,8 +337,31 @@ class ContextManager:
         self._save()                               # before the card: writing it can be slow or fail
         if page is not None:
             self._index(page)
-        self._write_card(topic)
-        self._log(f"closed topic {topic.id}, card: {topic.card.label}")
+        if self._try_card(topic):
+            self._log(f"closed topic {topic.id}, card: {topic.card.label}")
+
+    def _try_card(self, topic: Topic) -> bool:
+        """Write the card. If that fails the chat goes on with the old card, and a later message tries again."""
+        try:
+            self._write_card(topic)
+        except Exception as exc:
+            self._card_failures += 1
+            self._card_wait = 2 ** min(self._card_failures - 1, 4) - 1     # next message, then after 2, 4, 8, 16
+            self._log(f"CARD NOT WRITTEN for topic {topic.id}, will try again: {type(exc).__name__}: {exc}")
+            logger.warning("PRISM could not write the card of topic %s: %s", topic.id, exc)
+            return False
+        self._card_failures = self._card_wait = 0
+        return True
+
+    def _retry_card(self) -> None:
+        """Write one card that failed earlier. The waits grow, so that an outage doesn't slow every message."""
+        late = [t for t in self.topics.closed_topics() if t.page_seqs and t.card.covered_through < max(t.page_seqs)]
+        if not late:
+            return
+        if self._card_wait > 0:
+            self._card_wait -= 1
+        elif self._try_card(late[-1]):
+            self._log(f"wrote the late card of topic {late[-1].id}: {late[-1].card.label}")
 
     def _write_card(self, topic: Topic) -> None:
         new_pages = [self._page(

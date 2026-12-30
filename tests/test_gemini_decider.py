@@ -112,6 +112,65 @@ def topics_in_l1(m):
     return {p.topic_id for p in m.l1.pages()}
 
 
+class Flaky(KeywordCardWriter):
+    """Fails while `down` is set."""
+    down, tries = False, 0
+
+    def write(self, old_card, pages):
+        self.tries += 1
+        if self.down:
+            raise TimeoutError("no reply")
+        return super().write(old_card, pages)
+
+
+class LateCardTests(unittest.TestCase):
+    def setUp(self):
+        self.m, self.turn = chat({"a": ("new", {}), "b": ("new", {}), "c": ("new", {}), "back": (1, {1: 0.9})}, 1000)
+        self.w = self.m.card_writer = Flaky()
+
+    def test_chat_goes_on_and_the_card_is_written_with_the_next_message(self):
+        self.turn("a alpha")
+        self.turn("b beta")
+        self.w.down = True
+        with self.assertLogs("prism.context_manager", "WARNING"):
+            self.turn("back to alpha")
+        self.assertEqual(self.m.open_topic_id, 1, "the return is kept, nothing has to be sent again")
+        self.assertTrue(any("CARD NOT WRITTEN for topic 2" in e for e in self.m.events))
+        self.assertEqual(self.m.topics.get(2).card.covered_through, -1)
+        self.w.down = False
+        self.turn("hello")
+        self.assertEqual(self.m.topics.get(2).card.covered_through, 1)
+
+    def test_attempts_get_rarer_during_an_outage(self):
+        self.turn("a alpha")
+        self.w.down = True
+        with self.assertLogs("prism.context_manager", "WARNING"):
+            self.turn("b beta")
+            tried = []
+            for _ in range(12):
+                before = self.w.tries
+                self.turn("hello")
+                tried.append(self.w.tries - before)
+        self.assertEqual(tried, [1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0])
+
+    def test_every_late_card_is_written_in_the_end(self):
+        self.turn("a alpha")
+        self.w.down = True
+        with self.assertLogs("prism.context_manager", "WARNING"):
+            self.turn("b beta")
+            self.turn("c gamma")
+        self.w.down = False
+        for _ in range(8):
+            self.turn("hello")
+        self.assertTrue(all(t.card.covered_through >= 0 for t in self.m.topics.closed_topics()))
+
+    def test_a_stop_signal_is_not_swallowed(self):
+        self.turn("a alpha")
+        self.m.card_writer.write = lambda *a: (_ for _ in ()).throw(SystemExit("stop"))
+        with self.assertRaises(SystemExit):
+            self.turn("b beta")
+
+
 class LoadingTests(unittest.TestCase):
     def fill(self, last, size=200, **settings):
         """Four topics of about 50 tokens, then the message "ask". Without search hits, unless asked for:

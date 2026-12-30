@@ -178,8 +178,7 @@ class SealingTests(unittest.TestCase):
                 raise RuntimeError("no network")
         m, turn = manager(self.l3, {1: "new", 2: "new"}, writer=Broken())
         turn("alpha", "beta")
-        with self.assertRaises(RuntimeError):
-            turn("gamma")
+        self.assertIn("gamma", turn("gamma"), "the turn goes on")
         self.assertTrue(self.l3.has(0))
 
     def test_an_l3_error_is_logged_and_the_turn_goes_on(self):
