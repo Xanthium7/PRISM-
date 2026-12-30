@@ -26,7 +26,14 @@ MAX_OLD_TOPICS = 253
 
 INTRO = ("A user and an assistant talk about several separate subjects. Below are the topics of their conversation, "
          "each with its summary and key facts, and then the user's new message.")
-WHERE = "Where does the user's new message belong?"
+WHERE = ("Which topic does the user's new message belong to? A topic is one project or goal, such as planning one trip or "
+         "following one fitness plan. All steps, details and problems of that project belong to the same topic.")
+SAME = ("It is about the same project or goal as the current topic, even if it is a new step or detail. "
+        "Also choose this for short replies such as \"yes\" or \"continue\".")
+OLD = ("It is about the same project or goal as old topic {t}: {label}, even if it asks about a different part "
+       "or a long time has passed.")
+NEW = ("It is about a project or goal that no topic above covers. "
+       "Do not choose this only because the message is about a new detail.")
 ANSWER = ("Can topic {t} answer the user's new message, or does it hold facts, decisions or preferences "
           "needed for a good answer?")
 
@@ -75,9 +82,7 @@ class GeminiDecider:
         text = (f"{INTRO}\n\nOLD TOPICS\n{cards or '(none)'}\n\n"
                 f"CURRENT TOPIC t{open_topic.id}: {format_topic_card(open_topic.card)}\n"
                 f"Its latest messages:\n{latest}\n\nNEW USER MESSAGE\n{_cut(new_msg.content, MAX_MESSAGE_CHARS)}")
-        options = {"current": "It goes on with the subject of the latest messages, or is a short reply to them.",
-                   "new": "It starts a subject that neither the current topic nor any old topic covers.",
-                   **{f"t{t.id}": f"It goes back to old topic t{t.id}: {t.card.label}" for t in old}}
+        options = {"current": SAME, "new": NEW, **{f"t{t.id}": OLD.format(t=f"t{t.id}", label=t.card.label) for t in old}}
         return {"model": self.model, "input": text, "questions": {
             "where": {"type": "choice", "instructions": WHERE, "criteria": options},
             **{f"t{t.id}": {"type": "noul", "instructions": ANSWER.format(t=f"t{t.id}")} for t in [*old, open_topic]}}}

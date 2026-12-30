@@ -39,7 +39,9 @@ class DeciderTests(unittest.TestCase):
         self.assertEqual(len(d.sent), 1)
         for text in ("fact 1", "fact 2", "fact 9", "earlier", "hello"):
             self.assertIn(text, d.sent[0]["input"])
-        self.assertEqual(list(d.sent[0]["questions"]["where"]["criteria"]), ["current", "new", "t1", "t2"])
+        rules = d.sent[0]["questions"]["where"]["criteria"]
+        self.assertEqual(list(rules), ["current", "new", "t1", "t2"])
+        self.assertIn("t2: subject 2", rules["t2"])
         topics = [topic(i) for i in (1, 2, 9, 10)]
         self.assertEqual(d.score(topics, [], Message("user", "hello")), {1: 0.2, 2: 0.8, 9: 0.4}, "10 was just started")
         self.assertEqual(len(d.sent), 1, "scoring asks nothing more")

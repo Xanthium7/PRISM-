@@ -9,6 +9,15 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests" / "Evaluation")]
 
 from common.methods import NormalWindow, PlainSearch  # noqa: E402
 
+def first_rules() -> None:
+    """Use the topic rules of the check test, so that its saved answers are found again."""
+    from prism.deciders import gemini_decider as d
+    d.WHERE = "Where does the user's new message belong?"
+    d.SAME = "It goes on with the subject of the latest messages, or is a short reply to them."
+    d.OLD = "It goes back to old topic {t}: {label}"
+    d.NEW = "It starts a subject that neither the current topic nor any old topic covers."
+
+
 HIGH_WATER = 0.85                                 # PRISM keeps the rest free for the reply
 
 
