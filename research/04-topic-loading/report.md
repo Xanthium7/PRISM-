@@ -1,0 +1,100 @@
+# 04: Loading whole topics, picked by Gemini Decision
+
+**Status:** built on branch `topic-loading`, not in `main`. Whether it goes into `main` is decided by the check test and the [rule](rule.md) written before its results.
+**Question:** when the window is full, does PRISM keep what the user needs if an LLM scores every topic and the best topics are loaded whole?
+
+Every number comes from `python -B research/04-topic-loading/analyse.py`. A question counts as complete when **every** message it needs is in the context. No chat model answers anything, so this measures what the model could see, not whether it would answer correctly.
+
+## The design
+1. For every user message, Gemini Decision gets **all topic cards at once** (label, summary, key facts), the latest four messages and the new message.
+2. In that one request it decides whether the message goes on with the current topic, returns to an old one or starts a new one, and gives every topic, the current one included, a probability that it **can answer the message**.
+3. Topics are sorted by that score. All pages of the best topic are loaded, then of the next, until L1 is 85% full.
+4. Pages leave in the opposite order: the lowest-scoring topic first, its oldest page first, and only as many as needed.
+5. Some pages always stay: the latest four messages and the page being written.
+6. If a topic is larger than the space, its best-matching pages (EmbeddingGemma) go first. This is the only thing search is used for.
+
+## Why we changed it
+| Finding | Consequence |
+|---|---|
+| The EmbeddingGemma picker mixed projects: only 62% and 50% of a topic's text came from one project (Kenta, Lin) | A topic could not be trusted to hold one subject |
+| With Gemini Decision this rose to 92% and 96% | Whole topics became worth loading |
+| The old loading order put the most similar old topic first **however low it scored**, then mixed in search hits, and loaded the current topic's older pages last | Wrong pages used up the space |
+| The current topic was never scored | Its older pages could be missed or kept without reason |
+| In the first version of the design, pages came in by the new score but left by the old one: 364 of 524 leaving pages came from the lowest topic | One score now decides both: 524 of 524. The number of complete questions did not change |
+
+Laya was not used: its context is 512 tokens, so it reads one topic at a time. Gemini Decision 2 reads 262,144 tokens and up to 1,000 questions per request. It has no thinking setting.
+
+## The catch with the 85% limit
+Nothing is removed until L1 would pass 85%. Before that nothing is missing: all 23 questions asked before the limit in the first test were complete.
+
+It is tempting to load topics only while L1 is above 85%. **That loses answers.** After the first overflow PRISM clears L1 down to about 70%, so L1 looks fine while older pages are already in L2.
+
+| State | What PRISM does |
+|---|---|
+| Everything is still in L1 and the message fits below 85% | Nothing |
+| Any page is in L2, or the message would go past 85% | Scores the topics and loads the best |
+| A bare follow-up such as "continue" | Keeps the pages of the last turn |
+
+So 85% decides when pages **leave**, not when they come back. "Decision, no loading" below shows what is lost if they never come back.
+
+## First test
+The first 250 messages of RealMem's two development chats (`Kenta_Tanaka`, `Lin_Wanyu`), 37 questions. **The design was made on these questions, so they cannot prove it.** Only questions asked after the window overflowed are counted.
+
+| Method | 8k | 16k | 32k | 8k, corrected | 16k, corrected | 32k, corrected |
+|---|---|---|---|---|---|---|
+| Normal model, drops the oldest | 10/37 | 16/31 | 15/20 | 9/29 | 12/24 | 13/17 |
+| Old picker, old loading | 22/37 | 24/31 | 19/20 | 20/29 | 18/24 | 17/17 |
+| Gemini Decision, old loading | 32/37 | 30/31 | 20/20 | 26/29 | 24/24 | 17/17 |
+| **Gemini Decision, whole topics (the design)** | **34/37** | **30/31** | **20/20** | **27/29** | **23/24** | **17/17** |
+| Gemini Decision, pages never come back | 9/37 | 17/31 | 12/20 | 8/29 | 12/24 | 10/17 |
+| Plain search, limited to 85% like PRISM | 28/37 | 28/31 | 20/20 | 27/29 | 23/24 | 17/17 |
+| Plain search, 100% of the window | 31/37 | | | 27/29 | | |
+| Plain search sorted by Gemini Decision, 100% | 34/37 | | | 29/29 | | |
+
+*Each cell is complete questions / all questions. The first three columns use RealMem's own marks, the last three the corrected places (see below). The same questions repeat across window sizes.*
+
+**What it shows**
+- Most of the gain comes from the **better topics** (22 to 32 at 8k). Loading whole topics adds little on top (32 to 34 at 8k, and 24 to 23 at 16k with corrected places).
+- With the corrected places the design **ties with plain search**. It does not beat it.
+- Plain search sorted by Gemini Decision, without any topics, was at least as good. It is the strongest rival and must be in the final comparison. It used the full window, which favours it.
+
+## A problem in the dataset
+RealMem marks the message each fact was taken from, but the mark often points to the first message of the session, not to the one with the fact. For example a calorie target is marked at "Hello, I want to lose weight".
+
+We only checked at first that every mark leads to a message, not that the message holds the fact. **All RealMem numbers from before 2026-12-30 have this problem.**
+
+Correction (`realmem_facts` in `tests/Evaluation/common/data.py`): a mark is kept if that message has at least half of the fact's words. Otherwise the message of the same session with the most of them is used, if it has half. If there is none, the question is left out.
+
+| Chat | Questions | Every mark confirmed | Usable after correcting |
+|---|---|---|---|
+| Kenta_Tanaka | 153 | 24 | 82 |
+| Lin_Wanyu | 126 | 26 | 81 |
+
+*"Confirmed" is strict: every fact of the question must share half of its words with its marked message. A reworded fact fails, so this overstates the number of wrong marks.*
+
+The correction uses word overlap, not a human or a model, and has not been checked by hand. It drops many questions, possibly the harder ones.
+
+## Window size
+What matters is how far a chat overflows the window, not the window alone. The two development chats have about 260k tokens, so only 5 of their 279 questions are asked after 256k tokens. A test at 256k would need much longer chats.
+
+One project should fit in the window. 85% of 32k holds 6 of the 10 projects in these two chats by the end, 85% of 128k holds all of them (the largest has about 46k tokens).
+
+## Check test
+<!-- CHECK -->
+Running.
+
+## Weaknesses
+- Few questions, two chats, both AI-generated.
+- Topics still split: 67% to 74% of a project is in its largest topic.
+- Cards are told to stay near 150 tokens, so a long topic may lose facts the picker would need. The current topic's card is only updated when the topic closes.
+- Every card is sent with every message, so cost grows with the number of topics. One choice question allows 253 old topics; with more, the ones used longest ago score 0.
+- The free tier allows 50,000 tokens per minute, and Google may use the text. PRISM then depends on an outside service: if it fails, the message is not saved and has to be sent again.
+- `first_test.py` needs the saved answers in `.prism/eval_cache/`, which are not in git. Without them it asks Gemini again only after its offline guard is removed.
+
+## Reproducing
+```
+python -B research/04-topic-loading/analyse.py                  the numbers
+python -B research/04-topic-loading/scripts/first_test.py       first test, from saved answers
+python -B research/04-topic-loading/scripts/check_test.py       check test, sends two chats to Gemini
+```
+Dataset: RealMem, https://github.com/AvatarMemory/RealMemBench (commit `67afd089`). Gemini Decision: https://ai.google.dev/gemini-api/docs/decisions

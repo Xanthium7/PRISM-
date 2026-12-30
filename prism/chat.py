@@ -2,6 +2,8 @@
 
     python chat.py             offline: no model, shows what PRISM would send to one
     python chat.py --gemini    replies and topic cards from Gemini (uses GEMINI_API_KEY)
+    python chat.py --decision  Gemini Decision picks the topics and loads whole topics (experimental; sends
+                               topic cards and your latest messages to Google; uses GEMINI_API_KEY)
     python chat.py --keywords  without the embedding model: topics by shared words, search by MiniLM
     python chat.py --laya      Laya decides the topics, search by MiniLM (kept for comparison)
     python chat.py --no-l3     without L3 search
@@ -21,7 +23,8 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from prism import (  # noqa: E402
-    ContextManager, EmbeddingError, KeywordCardWriter, GeminiCardWriter, GemmaEmbedder, KeywordRouter, KeywordSegmenter,
+    ContextManager, EmbeddingError, GeminiDecider, KeywordCardWriter, GeminiCardWriter, GemmaEmbedder, KeywordRouter,
+    KeywordSegmenter,
     L1, L1FullError, L2, LayaRouter, LayaSegmenter, PageTable, SearchRouter, SearchSegmenter, SessionManager,
     StoreError, TopicIndex, TopicTable)
 
@@ -177,6 +180,12 @@ def deciders(kind: str) -> tuple:
     except EmbeddingError as exc:
         raise SystemExit(f"{exc}\nOr start without it: python chat.py --keywords")
 
+    if kind == "decision":
+        def decision(store) -> dict:
+            d = GeminiDecider()
+            return {"segmenter": d, "router": d}
+        return gemma, decision, {"needed_threshold": 0.5, "min_score": 0.3, "load_by_topic": True}
+
     def parts(store) -> dict:
         index = TopicIndex(gemma, path=store.l3_path, collection=store.topics_collection)
         return {"segmenter": SearchSegmenter(index), "router": SearchRouter(index), "topic_index": index}
@@ -190,12 +199,16 @@ def main() -> None:
     how = parser.add_mutually_exclusive_group()
     how.add_argument("--keywords", action="store_true", help="Pick topics by shared words, without EmbeddingGemma")
     how.add_argument("--laya", action="store_true", help="Pick topics with Laya, without EmbeddingGemma")
+    how.add_argument("--decision", action="store_true", help="Pick topics with Gemini Decision (sends them to Google)")
     parser.add_argument("--no-l3", action="store_true", help="Do not search old pages")
     parser.add_argument("--l1", type=int, default=1000, help="Size of L1 in tokens (default 1000)")
     args = parser.parse_args()
 
-    writer = GeminiCardWriter() if args.gemini else KeywordCardWriter()
-    embedder, parts, limits = deciders("laya" if args.laya else "keywords" if args.keywords else "gemma")
+    if args.decision and args.no_l3:
+        parser.error("--decision needs L3")
+    writer = GeminiCardWriter() if args.gemini or args.decision else KeywordCardWriter()
+    kind = "decision" if args.decision else "laya" if args.laya else "keywords" if args.keywords else "gemma"
+    embedder, parts, limits = deciders(kind)
 
     def build(store, l3):
         return ContextManager(l1=L1(args.l1), l2=L2(), topics=TopicTable(), page_table=PageTable(),

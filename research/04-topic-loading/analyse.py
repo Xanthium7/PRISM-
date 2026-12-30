@@ -1,0 +1,86 @@
+"""Every number in report.md: python -B research/04-topic-loading/analyse.py"""
+import json
+from math import comb
+from pathlib import Path
+
+DATA = Path(__file__).parent / "data"
+NEW, OLD, SEARCH = "Decision, whole topics", "old picker, old loading", "search"
+
+
+def table(title: str, rows: list[dict]) -> None:
+    """Complete / questions, per method: RealMem's marks, then the corrected places."""
+    print(f"\n{title}")
+    for m in dict.fromkeys(m for r in rows for m in r["marks"]):
+        a = [r["marks"][m] for r in rows if m in r["marks"]]
+        b = [r["facts"][m] for r in rows if r["facts"] and m in r["facts"]]
+        print(f"  {m:40s} marks {sum(a):3d}/{len(a):<3d} {sum(a) / len(a):4.0%}   corrected {sum(b):3d}/{len(b):<3d} {sum(b) / max(1, len(b)):4.0%}")
+
+
+def sign_test(rows: list[dict], kind: str, other: str) -> str:
+    pairs = [(r[kind][NEW], r[kind][other]) for r in rows if r[kind]]
+    won, lost = sum(a and not b for a, b in pairs), sum(b and not a for a, b in pairs)
+    n = won + lost
+    p = sum(comb(n, k) for k in range(won, n + 1)) / 2 ** n if n else 1.0
+    return f"only new {won}, only the other {lost}, p {p:.3f}"
+
+
+def first() -> None:
+    d = json.loads((DATA / "first_test.json").read_text(encoding="utf-8"))
+    print("FIRST TEST: the design was made on these questions")
+    for m in d["marks"]:
+        print(f"  {m['chat']}: whole chat {m['questions']} questions, all marks confirmed {m['marks_right']}, places known after "
+              f"correcting {m['corrected']} | first 250 messages {m['first_part']}, {m['first_part_right']}, {m['first_part_corrected']}")
+    for limit in (32_000, 128_000):
+        sizes = [t for m in d["marks"] for t in m["project_tokens"].values()]
+        print(f"  projects that fit in 85% of {limit}: {sum(t <= .85 * limit for t in sizes)} of {len(sizes)}, largest {max(sizes)}")
+    for size in (8_000, 16_000, 32_000):
+        rows = [r for r in d["questions"] if r["size"] == size]
+        table(f"window {size}, asked after the limit", [r for r in rows if r["after_limit"]])
+        early = [r for r in rows if not r["after_limit"]]
+        if early:
+            print(f"  before the limit: new design {sum(r['marks'][NEW] for r in early)}/{len(early)}")
+    print("\ntopics")
+    for t in d["topics"]:
+        print(f"  {t['chat']} {t['picker']}: {t['topics']} topics, one project per topic {t['one_project_per_topic']:.0%}, "
+              f"project in one topic {t['project_in_one_topic']:.0%}")
+    for by in ("old score", "same score"):
+        x = [r for r in d["removal"] if r["leaving_by"] == by]
+        print(f"  pages leaving by {by}: {sum(r['from_lowest_topic'] for r in x)} of {sum(r['moved'] for r in x)} from the lowest topic")
+
+
+def check() -> None:
+    files = sorted(DATA.glob("check_*.json"))
+    if len(files) < 2:
+        print(f"\nCHECK TEST: {len(files)} of 2 chats finished")
+    rows = []
+    for f in files:
+        d = json.loads(f.read_text(encoding="utf-8"))
+        rows += [r | {"chat": d["chat"]} for r in d["questions"]]
+        print(f"\nCHECK TEST {d['chat']} messages {d['messages']}: {d['tokens']} tokens, {d['requests']} requests, "
+              f"{d['request_tokens']} request tokens, {d['minutes']} min")
+        for t in d["topics"]:
+            print(f"  {t['size']} {t['picker']}: {t['topics']} topics, one project per topic {t['one_project_per_topic']:.0%}, "
+                  f"project in one topic {t['project_in_one_topic']:.0%}, refused {t['refused']}")
+    if not rows:
+        return
+    late = [r for r in rows if r["after_limit"]]
+    for size in (8_000, 16_000, 32_000):
+        x = [r for r in late if r["size"] == size]
+        table(f"window {size}, asked after the limit", x)
+        for kind in ("marks", "facts"):
+            print(f"  {kind}: against old PRISM: {sign_test(x, kind, OLD)} | against search: {sign_test(x, kind, SEARCH)}")
+    table("all three windows together", late)
+    early = [r for r in rows if not r["after_limit"]]
+    print(f"  before the limit: new design {sum(r['marks'][NEW] for r in early)}/{len(early)}")
+    total = lambda kind, m, x=late: sum(r[kind][m] for r in x if r[kind])
+    one = total("marks", NEW) > total("marks", OLD) and total("facts", NEW) > total("facts", OLD)
+    two = total("facts", NEW) >= total("facts", SEARCH)
+    parts = {(r["chat"], r["size"]) for r in late}
+    three = all(total("facts", NEW, y) >= total("facts", OLD, y) - 1
+                for c, s in parts for y in [[r for r in late if (r["chat"], r["size"]) == (c, s)]])
+    print(f"\nRULE: 1 beats old PRISM {one} | 2 not below search {two} | 3 no chat clearly worse {three} -> {'GO' if one and two and three else 'NO'}")
+
+
+if __name__ == "__main__":
+    first()
+    check()

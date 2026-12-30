@@ -57,6 +57,7 @@ class ContextManager:
         max_hits: int = 3,                 # with L3: search hits that go before the pages of other topics
         min_score: float = 0.3,            # with L3: lowest similarity that counts as a match
         retrieval_budget: float = 1.0,     # with L3: share of L1 for selected pages; 1.0 = up to high_water
+        load_by_topic: bool = False,       # with L3: load whole topics, best topic score first (GeminiDecider)
         topic_index: TopicIndex | None = None,  # embeddings of the topic cards; share it with the deciders
         store: Store | None = None,        # saves the conversation; an existing one is restored
     ):
@@ -76,6 +77,7 @@ class ContextManager:
         self._last_scores: dict[int, float] = {}
         self.max_hits, self.min_score = max_hits, min_score
         self.retrieval_budget = retrieval_budget
+        self.load_by_topic = load_by_topic and l3 is not None
         self._last_needed: list[int] = []      # pages needed for this turn, most important first
         self._last_hits: set[int] = set()      # the needed pages that L3 search found
         self._top_pages: set[int] = set()      # pages of the most similar topic, not limited by the budget
@@ -168,8 +170,12 @@ class ContextManager:
             self._last_needed = self._fit(in_l1, msg)
         else:
             self._last_hits, self._top_pages = set(), set()
-            self._last_needed = (self._pages_of_wanted_topics(scores) if self.l3 is None
-                                 else self._select_pages(msg, scores, decision.action))
+            if self.l3 is None:
+                self._last_needed = self._pages_of_wanted_topics(scores)
+            elif self.load_by_topic:
+                self._last_needed = self._select_topics(msg, scores, decision.action)
+            else:
+                self._last_needed = self._select_pages(msg, scores, decision.action)
         # 3. save the message
         self._add_to_open_page(msg, is_reply=False)
         # 4. L2 -> L1 for needed pages
@@ -466,6 +472,10 @@ class ContextManager:
     def _route(self, msg: Message) -> dict[int, float]:
         open_topic = self.topics.open_topic
         closed = self.topics.closed_topics()
+        if self.load_by_topic:
+            # The current topic gets a real score too, unless this message started it.
+            own = {open_topic.id: 1.0} if open_topic is not None else {}
+            return own | self.router.score(self.topics.all(), list(self._tail), msg)
         scores = self.router.score(closed, list(
             self._tail), msg) if closed else {}
         if open_topic is not None:
@@ -513,6 +523,24 @@ class ContextManager:
         for tid in [t for t in self._wanted_topics(scores) if t != open_id] + [open_id]:
             order += pages(tid)
         return self._fit(order + found, msg)
+
+    def _select_topics(self, msg: Message, scores: dict[int, float], action: str) -> list[int]:
+        """With load_by_topic: all pages of the topic that scores highest, then of the next one, until
+        L1 is full. Pages leave in the opposite order (_pick_victim), lowest topic first.
+
+        While every page is still in L1 and the message fits below high_water, nothing is chosen,
+        because nothing is missing. Being below high_water is not enough: after the first overflow
+        L1 has room again, but older pages are in L2.
+        Search only decides which pages of a topic go first when the topic is larger than the space.
+        """
+        used = self.l1.used_tokens + msg.tokens + self.reply_reserve
+        if not len(self.l2) and used <= self.l1.high_water * self.l1.max_tokens:
+            return []
+        query, _ = self._search(msg, action == "continue")
+        order: list[int] = []
+        for topic in sorted(self.topics.all(), key=lambda t: (-scores.get(t.id, 0.0), -t.id)):
+            order += self._rank(query, [s for s in topic.page_seqs if s != self._open_seq])
+        return self._fit(order, msg)
 
     def _fit(self, order: list[int], msg: Message) -> list[int]:
         """The pages from `order` that fit the budget and the room left in L1."""

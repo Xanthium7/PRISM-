@@ -2,6 +2,8 @@
 from .context_manager import ContextManager
 from .deciders import (
     CardWriter,
+    DecisionError,
+    GeminiDecider,
     KeywordCardWriter,
     KeywordRouter,
     KeywordSegmenter,
@@ -58,6 +60,8 @@ __all__ = [
     "EmbeddingError",
     "SearchSegmenter",
     "SearchRouter",
+    "GeminiDecider",
+    "DecisionError",
     "LayaSegmenter",
     "LayaRouter",
     "format_topic_card",

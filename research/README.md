@@ -11,6 +11,7 @@ Why PRISM works the way it does: what we tested, what we measured and what we de
 | [01](01-topic-picking/report.md) | Using search, not Laya, to find old topics | How should PRISM decide between an old, the same and a new topic? | Done, small set. Laya's follow-up gain was not confirmed by 02 |
 | [02](02-embedding-models/report.md) | Which embedding model does the searching, and whether Laya is needed | MiniLM or EmbeddingGemma, and does Laya add anything, on public conversations? | Done, public data |
 | [03](03-new-or-same-topic/report.md) | The limit that separates the same topic from a new one, and leaving Laya out | Can PRISM spot a clear change of topic, using joined TopiOCQA conversations? | Done. TIAGE (gradual changes) not run yet |
+| [04](04-topic-loading/report.md) | Scoring topics with Gemini Decision and loading whole topics | Is the needed information in the context when the window is full? | On branch `topic-loading`; check test decides |
 
 ## What each test is good for
 
@@ -31,11 +32,14 @@ Why PRISM works the way it does: what we tested, what we measured and what we de
 | 2026-12-26 | Keep Laya for follow-ups | 01 | Withdrawn: 02 and 03 found no gain |
 | 2026-12-26 | Raise the stay limit from 0.10 to 0.14 | 03 | Built on branch `gemma-search` |
 | 2026-12-26 | Don't add Laya or a pointing-word rule for same or new | 03 | Decided: no clear gain |
+| 2026-12-30 | Pick topics with Gemini Decision and load whole topics, best score first | 04 | Built on branch `topic-loading`, not in `main` |
+| 2026-12-30 | Correct RealMem's answer places before using its numbers | 04 | Done by word overlap, not checked by hand |
 
 ## Open questions
 
 - How to handle gradual topic changes. Clear changes work (03), small steps mostly stay on the same topic. Next: TIAGE, plus 5 to 10 labelled chats from the team.
 - Whether better retrieval gives better answers. Needs a real model (LongMemEval answers).
+- Whether topics add anything over plain search sorted by Gemini Decision (04).
 
 ## Rules for this folder
 

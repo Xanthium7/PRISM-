@@ -38,6 +38,7 @@ prism/
     interfaces.py    — Segmenter, Router, CardWriter (Protocols) + SegmentDecision
     keywords.py      — KeywordSegmenter, KeywordRouter, KeywordCardWriter (offline heuristics)
     search_decider.py — SearchSegmenter, SearchRouter (EmbeddingGemma; what the chat uses)
+    gemini_decider.py — GeminiDecider: segmenter and router in one, used with load_by_topic=True (experimental, needs GEMINI_API_KEY)
     laya_decider.py  — LayaSegmenter, LayaRouter (kept for comparison)
     llm.py           — LLMCardWriter, GeminiCardWriter (topic cards written by Gemini)
 tests/

@@ -139,6 +139,61 @@ def realmem(names: tuple[str, ...] | None = None) -> list[tuple[Chat, list[str]]
     return out
 
 
+_COMMON = set("user assistant that this with from have will their they your about would like wants plan".split())
+
+
+def _words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]{4,}", text.lower())} - _COMMON
+
+
+def realmem_facts(name: str) -> dict[int, tuple[int, ...] | None]:
+    """For each question (by the message id at which it is asked), the messages that really hold its facts.
+
+    RealMem often marks the first message of a session instead of the one with the fact. A mark is kept
+    if that message has at least half of the fact's words. Otherwise the message of the same session with
+    the most of them is taken, if it has half. If a fact has no such message, the question is None.
+    """
+    sessions = json.loads((DATASETS / "realmem" / f"{name}.json").read_text(encoding="utf-8"))["dialogues"]
+    source, out, first = {}, {}, 0
+    for s in sessions:
+        for fact in s["extracted_memory"]:
+            source[s["session_uuid"], str(fact["content"])] = fact, s["dialogue_turns"], first
+        first += len(s["dialogue_turns"])
+    first = 0
+    for s in sessions:
+        for j, m in enumerate(s["dialogue_turns"]):
+            if not m.get("is_query"):
+                continue
+            at, found, usable = first + j, set(), True
+            for f in s["dialogue_turns"][j + 1]["memory_used"]:
+                fact, messages, start = source[f["session_uuid"], str(f["content"])]
+                marked, words = _source(fact, messages), _words(str(f["content"]))
+                if start + marked >= at:
+                    continue
+                share = [len(words & _words(x["content"])) / max(1, len(words)) if start + k < at else -1.0
+                         for k, x in enumerate(messages)]
+                best = marked if share[marked] >= 0.5 else share.index(max(share))
+                usable &= share[best] >= 0.5
+                found.add(start + best)
+            out[at] = tuple(sorted(found)) if usable and found else None
+        first += len(s["dialogue_turns"])
+    return out
+
+
+def stretch(chat: Chat, start: int, end: int, facts: dict[int, tuple[int, ...] | None]) -> Chat:
+    """Messages start to end as a chat of its own, numbered from 0. Only questions whose marked messages lie
+    inside are kept. raw["facts"] holds the corrected places, or None if they are unknown or outside."""
+    turns = [Turn(t.id - start, t.role, t.content) for t in chat.turns[start:end]]
+    questions = []
+    for q in chat.questions:
+        at = q.raw["at"]
+        if start <= at < end and min(q.evidence) >= start:
+            f = facts.get(at)
+            raw = {"at": at - start, "facts": tuple(i - start for i in f) if f and min(f) >= start else None}
+            questions.append(Question(q.id, q.type, q.text, tuple(i - start for i in q.evidence), q.answer, raw))
+    return Chat(f"{chat.id}-{start}-{end}", turns, questions, chat.title)
+
+
 def _source(fact: dict, messages: list[dict]) -> int:
     """Position of the message a fact was taken from. source_turn usually counts from 1, sometimes from 0,
     so the saved copy of the message's beginning decides."""

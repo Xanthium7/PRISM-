@@ -38,8 +38,10 @@ RealMem, BEAM and LongMemEval-S were measured from their files. The rows for SCA
 - **It tests what makes PRISM different.** One user works on several projects with an assistant and keeps switching between them, so a memory system has to find the way back to a project.
 - **It names the project of every session.** That lets us check whether PRISM's topics match real ones, not only whether the answer was found.
 - **Questions come up during the chat,** as in real use, not all at the end.
-- **1,415 questions**, each linked to remembered facts, and each fact to the message it came from. All of these links could be followed.
+- **1,415 questions**, each linked to remembered facts, and each fact to the message it came from. All of these links could be followed, but many lead to the wrong message: see below.
 - **Nine of its ten chats also contain unrelated conversations**, so there is something to filter out.
+
+**Many marks are wrong.** They often name the first message of a session instead of the one with the fact. `realmem_facts` in `common/data.py` corrects them by word overlap. Numbers from before 2026-12-30 use the uncorrected marks. Details: `research/04-topic-loading/report.md`.
 
 Weaknesses: it is AI-generated with human checks. Many questions are about something recent: at 128k only 6 to 36 questions per chat need something that has already been dropped, against 35 to 102 at 32k. Some links are loose, for example a question tied to 20 facts. GitHub lists the licence as Apache 2.0, but the README shows an MIT badge.
 
