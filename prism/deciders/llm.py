@@ -60,7 +60,9 @@ class LLMCardWriter:
         client: Any = None,
         generation_config: dict[str, Any] | None = None,
         auto_load_env: bool = False,
+        timeout: float = 120,                  # seconds; without a limit, a lost reply blocks the chat forever
     ):
+        self.timeout = timeout
         if auto_load_env and api_key is None and "GEMINI_API_KEY" not in os.environ:
             try:
                 from dotenv import load_dotenv
@@ -85,7 +87,7 @@ class LLMCardWriter:
             )
         try:
             from google import genai
-            self._client = genai.Client(api_key=self.api_key)
+            self._client = genai.Client(api_key=self.api_key, http_options={"timeout": int(self.timeout * 1000)})
             return self._client
         except ImportError as exc:
             raise NotImplementedError(
@@ -135,6 +137,7 @@ class GeminiCardWriter(LLMCardWriter):
         client: Any = None,
         generation_config: dict[str, Any] | None = None,
         auto_load_env: bool = True,
+        timeout: float = 120,
     ):
         super().__init__(
             model=model,
@@ -142,6 +145,7 @@ class GeminiCardWriter(LLMCardWriter):
             client=client,
             generation_config=generation_config,
             auto_load_env=auto_load_env,
+            timeout=timeout,
         )
 
 

@@ -23,7 +23,7 @@ class CachedCards(GeminiCardWriter):
     because a missing card would silently change the topics."""
 
     def __init__(self, chat_id: str, tries: int = 7, model: str = MODEL, **settings):
-        super().__init__(model=model, **settings)
+        super().__init__(model=model, **{"timeout": 60, **settings})
         CACHE.mkdir(parents=True, exist_ok=True)
         self._db = sqlite3.connect(CACHE / f"{chat_id}.db", isolation_level=None)
         self._db.execute("CREATE TABLE IF NOT EXISTS c (k TEXT PRIMARY KEY, reply TEXT)")

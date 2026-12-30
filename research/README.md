@@ -3,6 +3,7 @@
 Why PRISM works the way it does: what we tested, what we measured and what we decided.
 
 **Start here:** [Why PRISM should use Gemma search](why-gemma-search.md), a summary of experiments 01 to 03.
+**For the paper:** [Timeline](timeline.md), every test in order with its data, result and the choice it led to.
 
 ## Experiments
 

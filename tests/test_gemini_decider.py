@@ -5,7 +5,7 @@
 import unittest
 import unittest.mock
 
-from prism import (L1, L2, L3, ContextManager, DecisionError, GeminiDecider, KeywordCardWriter, Message, PageTable,
+from prism import (L1, L2, L3, ContextManager, DecisionError, GeminiCardWriter, GeminiDecider, KeywordCardWriter, Message, PageTable,
                    SegmentDecision, Topic, TopicCard, TopicTable)
 from prism.deciders import gemini_decider
 from tests.test_l3 import words_embedder
@@ -72,6 +72,15 @@ class DeciderTests(unittest.TestCase):
                 with self.assertRaises(DecisionError):
                     d.decide(topic(9), [], [], Message("user", "x"))
                 self.assertEqual(len(d.sent), sent)
+
+
+class CardWriterTests(unittest.TestCase):
+    def test_requests_have_a_time_limit(self):
+        with unittest.mock.patch("google.genai.Client") as client:
+            GeminiCardWriter(api_key="test", auto_load_env=False, timeout=7)._get_client()
+            GeminiCardWriter(api_key="test", auto_load_env=False)._get_client()
+        limits = [c.kwargs["http_options"]["timeout"] for c in client.call_args_list]
+        self.assertEqual(limits, [7_000, 120_000])
 
 
 class Script:
