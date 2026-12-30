@@ -156,7 +156,7 @@ Demotion starts when L1 is more than 85\% full and stops at 70\%. The gap betwee
 \end{itemize}
 All ran on a laptop CPU (Intel i9-11900H, 16~GB of memory).
 
-\subsection{Data}
+\subsection{Data}\label{sec:data}
 \textbf{TopiOCQA}~\cite{adlakha2022topiocqa} contains human conversations in which the topic is the Wikipedia article behind each answer. Comparing article names in order labels each message as \emph{old} (returns to an earlier article), \emph{same} or \emph{new}. The 205 test conversations give 2135 messages: 126 old, 1463 same and 546 new. Because Laya is slow, it was run on 366 of them: all 126 old, 120 same and 120 new. An article title with the first 600 characters of its text stands in for the topic card.
 
 \textbf{LongMemEval-S}~\cite{wu2025longmemeval} marks which past sessions answer a question. We used 40 questions, each with about 50 sessions and 240 user messages. Only user messages were searched.
@@ -317,7 +317,11 @@ The paging logic was tested separately from the models. In two sets of 960 simul
 PRISM manages a conversation as an operating system manages memory: topics provide locality, pages move between a limited prompt and an unlimited store, and nothing accepted is discarded. The experiments show that deciding what to load is largely a similarity problem. A general embedding model was both more accurate and faster than a dedicated decision model, and combining the two brought no useful gain. They also show that ranking topics is easier than setting a limit on their scores, which is why PRISM always loads the best match. The next steps are to measure answer quality against clipping and summarization, and to handle gradual topic drift.
 
 \section*{Acknowledgment}
-The AI assistant Claude (Anthropic) wrote the 124-message development set and was used to draft this manuscript.
+% IEEE policy: AI-generated text, figures, images and code must be disclosed here, naming the
+% system, the sections, and the level of use. Update this if you rewrite parts yourselves.
+% Once ALL authors have done so, add: "The authors reviewed and edited the content and take
+% full responsibility for it."
+The AI system Claude (Anthropic) was used in this work as follows. It generated the first draft of the text of all sections, including the abstract, and of Figs.~\ref{fig:arch} and~\ref{fig:stay} and Tables~\ref{tab:return}--\ref{tab:same}, from the project's code, documentation and recorded results. It also wrote the 124-message development set (Section~\ref{sec:data}) and assisted in developing the software and the experiment scripts.
 
 \begin{thebibliography}{00}
 \bibitem{liu2024lost} N. F. Liu et al., ``Lost in the middle: How language models use long contexts,'' \textit{Trans. Assoc. Comput. Linguistics}, vol. 12, pp. 157--173, 2024.
