@@ -5,9 +5,10 @@
 import unittest
 import unittest.mock
 
-from prism import (L1, L2, L3, ContextManager, DecisionError, GeminiCardWriter, GeminiDecider, KeywordCardWriter, Message, PageTable,
+from prism import (L1, L2, L3, ContextManager, DecisionError, GeminiCardWriter, GeminiDecider, Message, PageTable,
                    SegmentDecision, Topic, TopicCard, TopicTable)
 from prism.deciders import gemini_decider
+from tests.keywords import KeywordCardWriter
 from tests.test_l3 import words_embedder
 
 

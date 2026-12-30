@@ -16,10 +16,11 @@ from typing import Any
 
 import numpy as np
 
-from prism import (L1, L1FullError, L2, L3, ContextManager, KeywordCardWriter, PageBlock, PageTable, SearchRouter,
+from prism import (L1, L1FullError, L2, L3, ContextManager, PageBlock, PageTable, SearchRouter,
                    SearchSegmenter, TopicIndex, TopicTable)
 from prism.models import Message, estimate_tokens
 from prism.storage.l3 import _chunk_page
+from tests.keywords import KeywordCardWriter
 
 from .data import ROOT, Chat, Question
 

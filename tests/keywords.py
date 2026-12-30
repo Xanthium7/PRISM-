@@ -1,11 +1,10 @@
-"""Deciders and card writer that work with shared words only, without a model or an API."""
+"""Stand-ins for tests: deciders and a card writer that use shared words only, without a model or an API."""
 from __future__ import annotations
 
 import re
 from collections import Counter
 
-from ..models import Message, PageBlock, Topic, TopicCard
-from .interfaces import SegmentDecision
+from prism import Message, PageBlock, SegmentDecision, Topic, TopicCard
 
 STOPWORDS = set("""
 the and for are but not you your with that this from have has had was were will would can could

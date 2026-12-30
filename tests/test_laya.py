@@ -1,12 +1,12 @@
 """Laya integration tests for PRISM deciders.
 
 Validates that LayaSegmenter and LayaRouter are correct drop-in replacements
-for the keyword deciders — both against mock responses (fast, offline) and
+for the segmenter and router — both against mock responses (fast, offline) and
 optionally against the real Laya SDK (when ``laya`` is installed).
 
 Run from the project root:
-    python -B prism/deciders/laya_test.py            # offline mock tests only
-    python -B prism/deciders/laya_test.py --live      # also run live SDK tests (requires `pip install laya`)
+    python -B -m unittest tests.test_laya                       # offline
+    PRISM_REAL_LAYA=1 python -B -m unittest tests.test_laya     # also the real model
 
 The mock layer patches `laya.Router.predict` so no model weights are needed
 for the core logic tests.
@@ -26,7 +26,7 @@ from unittest.mock import MagicMock, patch
 # ---------------------------------------------------------------------------
 # Path bootstrap (so the file runs standalone)
 # ---------------------------------------------------------------------------
-ROOT_DIR = Path(__file__).resolve().parent.parent.parent
+ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
@@ -41,11 +41,11 @@ from prism.deciders.laya_decider import (
     get_shared_router,
     reset_shared_router,
     router,
-    shared_router,
 )
 
 # Also import PRISM wiring to test end-to-end with the ContextManager
-from prism import ContextManager, KeywordCardWriter, L1, L2, PageTable, TopicTable
+from prism import ContextManager, L1, L2, PageTable, TopicTable
+from tests.keywords import KeywordCardWriter
 
 
 # ═══════════════════════════════════════════════════════════════════ helpers
@@ -507,6 +507,7 @@ class TestExportedRecycledRouter(unittest.TestCase):
 # ═══════════════════════════════════════════════════════════════════ live SDK tests (optional)
 
 
+@unittest.skipUnless(os.environ.get("PRISM_REAL_LAYA"), "set PRISM_REAL_LAYA=1 to load Laya")
 class TestLayaLiveSDK(unittest.TestCase):
     """Real Laya SDK tests — skipped if `laya` is not installed.
 
@@ -635,259 +636,5 @@ class TestLayaLiveSDK(unittest.TestCase):
             self.assertIn(m.role, ("user", "assistant", "system"))
 
 
-# ═══════════════════════════════════════════════════════════════════ visual showcase & console demo
-
-
-def print_topic_card_box(card: TopicCard, topic_id: int, status: str = "Closed") -> None:
-    """Print an ASCII box showcasing a fetched TopicCard."""
-    border = "-" * 76
-    print(f"+{border}+")
-    print(f"| [TOPIC CARD] ID: #{topic_id:<3}  Status: {status:<47}|")
-    print(f"+{border}+")
-    print(f"| Label       : {card.label:<60}|")
-    if card.description:
-        desc = card.description if len(card.description) <= 60 else card.description[:57] + "..."
-        print(f"| Summary     : {desc:<60}|")
-    if card.key_facts:
-        facts_str = "; ".join(card.key_facts)
-        facts_str = facts_str if len(facts_str) <= 60 else facts_str[:57] + "..."
-        print(f"| Key Facts   : {facts_str:<60}|")
-    if card.entities:
-        ent_str = ", ".join(card.entities)
-        ent_str = ent_str if len(ent_str) <= 60 else ent_str[:57] + "..."
-        print(f"| Entities    : {ent_str:<60}|")
-    formatted = format_topic_card(card)
-    fmt_str = formatted if len(formatted) <= 60 else formatted[:57] + "..."
-    print(f"| Formatted   : {fmt_str:<60}|")
-    print(f"+{border}+")
-
-
-def run_laya_showcase() -> None:
-    """Run an interactive demonstration of Laya in PRISM.
-
-    Shows queries going into Laya, tests choice / score / noul capabilities,
-    prints fetched topic cards, and logs all inputs/outputs to the console.
-    """
-    print("\n" + "=" * 80)
-    print("  PRISM + LAYA SYSTEM-ONE DECIDER DEMONSTRATION (convaiinnovations/laya)")
-    print("=" * 80)
-
-    try:
-        import laya  # noqa: F401
-    except ImportError:
-        print("[INFO] Laya package not installed; skipping live showcase.")
-        print("=" * 80 + "\n")
-        return
-
-    # 1. Fetching topic cards from context
-    print("\n[STEP 1] Fetching Topic Cards & Summaries from PRISM Context:")
-    topic1 = Topic(
-        id=1,
-        card=TopicCard(
-            label="Billing & Duplicate Charge",
-            description="User was billed twice for March on invoice #4411 ($120)",
-            key_facts=["Charged twice on March 3", "Invoice #4411", "Refund requested"],
-            entities=["invoice #4411", "$120", "March"],
-            covered_through=2,
-        ),
-        page_seqs=[0, 1, 2],
-        is_open=False,
-    )
-    topic2 = Topic(
-        id=2,
-        card=TopicCard(
-            label="Authentication Token Expiry",
-            description="JWT access token expiry and refresh failure in auth.py",
-            key_facts=["Tokens expire after 5 minutes", "Refresh endpoint returns 401"],
-            entities=["auth.py", "JWT", "/refresh"],
-            covered_through=4,
-        ),
-        page_seqs=[3, 4],
-        is_open=False,
-    )
-    open_topic = Topic(
-        id=3,
-        card=TopicCard(
-            label="Vacation Itinerary Planning",
-            description="Planning travel itinerary for Kerala backwaters",
-            key_facts=["Decided on Alleppey houseboat and Munnar tea gardens"],
-            entities=["Kerala", "Alleppey", "Munnar"],
-            covered_through=5,
-        ),
-        page_seqs=[5],
-        is_open=True,
-    )
-
-    print_topic_card_box(topic1.card, topic_id=topic1.id, status="Closed")
-    print_topic_card_box(topic2.card, topic_id=topic2.id, status="Closed")
-    print_topic_card_box(open_topic.card, topic_id=open_topic.id, status="Open (Current)")
-
-    # 2. Reusing exported recycled router
-    print("\n[STEP 2] Obtaining Exported Recycled Laya Router:")
-    t_start = time.perf_counter()
-    shared_r = get_shared_router(preload=True)
-    t_router = (time.perf_counter() - t_start) * 1000
-    print(f"  [OK] Shared Router Instance: {shared_r}")
-    print(f"  [OK] Obtained / Verified in {t_router:.2f} ms (no checkpoint re-download or file reload)")
-
-    # 3. Formulating conversation state & multi-capability questions
-    print("\n[STEP 3] Formulating State & Multi-Capability Questions (choice, score, noul):")
-    recent = [
-        Message("user", "We are planning our trip to Kerala in December."),
-        Message("assistant", "December is great! You can do Alleppey and Munnar."),
-    ]
-    new_msg = Message(
-        "user",
-        "Wait, before that, did you process the refund for that duplicate charge on invoice #4411? "
-        "If not, I have to dispute it with my bank immediately."
-    )
-
-    state = {
-        "history": "\n".join(f"{m.role}: {m.content}" for m in recent),
-        "newest_user_message": new_msg.content,
-    }
-    print("  * Dialogue History :")
-    for m in recent:
-        print(f"      {m.role}: {m.content}")
-    print(f"  * New Incoming Msg : \"{new_msg.content}\"")
-
-    # Questions showcasing all Laya capabilities: choice, score, noul
-    questions = {
-        "segment": {
-            "type": "choice",
-            "instructions": "Which topic does the newest user message belong to?",
-            "criteria": {
-                "continue": f"Continues the current topic: {format_topic_card(open_topic.card)}",
-                "new": "Starts a completely new, unrelated conversation topic",
-                f"return:{topic1.id}": f"Returns to earlier topic: {format_topic_card(topic1.card)}",
-                f"return:{topic2.id}": f"Returns to earlier topic: {format_topic_card(topic2.card)}",
-            },
-        },
-        "urgency": {
-            "type": "score",
-            "instructions": "How urgent is this user request?",
-            "criteria": ["not urgent", "soon", "critical deadline or blocking issue"],
-        },
-        "refund_inquiry": {
-            "type": "noul",
-            "instructions": "Does the user explicitly request or ask about a refund?",
-        },
-        "dispute_risk": {
-            "type": "noul",
-            "instructions": "Does the user threaten a chargeback, bank dispute, or cancellation?",
-        },
-        f"topic_{topic1.id}_needed": {
-            "type": "noul",
-            "instructions": (
-                "The newest user message needs information from this earlier "
-                f"topic: {format_topic_card(topic1.card)}"
-            ),
-        },
-        f"topic_{topic2.id}_needed": {
-            "type": "noul",
-            "instructions": (
-                "The newest user message needs information from this earlier "
-                f"topic: {format_topic_card(topic2.card)}"
-            ),
-        },
-    }
-
-    # 4. Running inference in a single forward pass
-    print("\n[STEP 4] Dispatching All Questions to Laya in a SINGLE Forward Pass:")
-    t0 = time.perf_counter()
-    response = shared_r.predict(state, questions)
-    elapsed_ms = (time.perf_counter() - t0) * 1000
-
-    routing_info = response.get("routing", {})
-    answers = response.get("answers", {})
-
-    print(f"  [OK] Routing Checkpoint : {routing_info.get('model', 'english')} ({routing_info.get('repo', 'convaiinnovations/laya')})")
-    print(f"  [OK] Inference Latency  : {elapsed_ms:.1f} ms\n")
-
-    print("  --- System-One Decider Outputs -----------------------------------------")
-    seg_ans = answers.get("segment", {})
-    print(f"  [CHOICE] Segmentation Decision:")
-    print(f"    Selected Option : {seg_ans.get('choice')}")
-    print(f"    Confidence      : {seg_ans.get('confidence', 0.0):.4f}")
-    print(f"    Probabilities   : {seg_ans.get('probabilities', {})}")
-
-    urg_ans = answers.get("urgency", {})
-    print(f"\n  [SCORE] Request Urgency:")
-    urg_score = urg_ans.get("score")
-    if urg_score is not None:
-        criteria_list = questions["urgency"]["criteria"]
-        idx = min(max(int(round(urg_score)), 0), len(criteria_list) - 1)
-        print(f"    Continuous Score : {urg_score:.4f} (mapped: '{criteria_list[idx]}')")
-    else:
-        print(f"    Choice          : {urg_ans.get('choice')}")
-
-    ref_ans = answers.get("refund_inquiry", {})
-    disp_ans = answers.get("dispute_risk", {})
-    t1_ans = answers.get(f"topic_{topic1.id}_needed", {})
-    t2_ans = answers.get(f"topic_{topic2.id}_needed", {})
-
-    print(f"\n  [NOUL] Calibrated Probability Queries:")
-    print(f"    * Refund inquiry requested?    : {ref_ans.get('noul', 0.0):.4f}  (confidence: {ref_ans.get('confidence', 0.0):.4f})")
-    print(f"    * Dispute / chargeback risk?   : {disp_ans.get('noul', 0.0):.4f}  (confidence: {disp_ans.get('confidence', 0.0):.4f})")
-    print(f"    * Topic #1 (Billing) needed?   : {t1_ans.get('noul', 0.0):.4f}  (calibrated prob)")
-    print(f"    * Topic #2 (Auth Bug) needed?  : {t2_ans.get('noul', 0.0):.4f}  (calibrated prob)")
-
-    # 5. Segmenter & Router direct verification
-    print("\n[STEP 5] Validating Integrated PRISM Deciders (LayaSegmenter & LayaRouter):")
-    segmenter = LayaSegmenter()
-    decision = segmenter.decide(open_topic, [topic1, topic2], recent, new_msg)
-    print(f"  * LayaSegmenter.decide() -> action: '{decision.action}', target_topic_id: {decision.topic_id}, confidence: {decision.confidence:.4f}")
-
-    router_decider = LayaRouter()
-    scores = router_decider.score([topic1, topic2], recent, new_msg)
-    print(f"  * LayaRouter.score()     -> Topic scores: {scores}")
-    print("=" * 80 + "\n")
-    sys.stdout.flush()
-
-
-# ═══════════════════════════════════════════════════════════════════ runner
-
 if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser(description="Laya decider tests for PRISM")
-    parser.add_argument("--live", action="store_true", help="Also run live SDK tests (requires `pip install laya`)")
-    parser.add_argument("--showcase-only", action="store_true", help="Run the showcase demonstration and exit")
-    parser.add_argument("--no-showcase", action="store_true", help="Skip the showcase demonstration and run tests only")
-    parser.add_argument("--verbose", "-v", action="store_true", help="Verbose output")
-    args, remaining = parser.parse_known_args()
-
-    # Run the interactive showcase demonstration unless suppressed
-    if not args.no_showcase:
-        run_laya_showcase()
-        sys.stdout.flush()
-
-    if args.showcase_only:
-        sys.exit(0)
-
-    loader = unittest.TestLoader()
-    suite = unittest.TestSuite()
-
-    # Always run mock tests
-    for cls in (
-        TestOpenTopicText,
-        TestLayaSegmenterMocked,
-        TestLayaRouterMocked,
-        TestProtocolConformance,
-        TestLayaContextManagerIntegration,
-        TestModelSelection,
-        TestExportedRecycledRouter,
-        TestEdgeCases,
-    ):
-        suite.addTests(loader.loadTestsFromTestCase(cls))
-
-    # Conditionally add live tests
-    if args.live:
-        suite.addTests(loader.loadTestsFromTestCase(TestLayaLiveSDK))
-    else:
-        print("[INFO] Skipping live SDK unit tests. Run with --live to include them.\n")
-
-    verbosity = 2 if args.verbose else 1
-    runner = unittest.TextTestRunner(verbosity=verbosity)
-    result = runner.run(suite)
-    sys.exit(0 if result.wasSuccessful() else 1)
+    unittest.main()

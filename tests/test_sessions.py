@@ -10,9 +10,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from prism import (ContextManager, KeywordCardWriter, KeywordRouter, KeywordSegmenter, L1, L2, PageTable,
-                   SessionManager, Store, StoreError, TopicTable)
+from prism import (ContextManager, L1, L2, PageTable, SessionManager, Store, StoreError, TopicTable)
 from prism.chat import Chat, GeminiReply, offline_reply
+from tests.keywords import KeywordCardWriter, KeywordRouter, KeywordSegmenter
 from tests.test_l3 import words_embedder
 from tests.test_store import pages_of, text_of, topics_of
 

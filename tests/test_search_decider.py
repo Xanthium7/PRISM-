@@ -10,9 +10,10 @@ from unittest.mock import patch
 
 import numpy as np
 
-from prism import (ContextManager, EmbeddingError, KeywordCardWriter, GemmaEmbedder, L1, L2, L3, Message, PageTable,
+from prism import (ContextManager, EmbeddingError, GemmaEmbedder, L1, L2, L3, Message, PageTable,
                    SearchRouter, SearchSegmenter, SessionManager, Store, Topic, TopicCard, TopicIndex, TopicTable, reset_all)
 from prism import chat, embedding
+from tests.keywords import KeywordCardWriter
 from tests.test_l3 import page, words_embedder
 
 
@@ -379,7 +380,7 @@ class EmbedderTests(unittest.TestCase):
             with self.assertRaisesRegex(EmbeddingError, "python -m prism.embedding"):
                 GemmaEmbedder().embed_query(["x"])
             self.assertTrue(hub.call_args.kwargs["local_files_only"], "never downloads by itself")
-            with self.assertRaisesRegex(SystemExit, "--keywords"):
+            with self.assertRaisesRegex(SystemExit, "python -m prism.embedding"):
                 chat.deciders("gemma")
 
     def test_chat_limits_belong_to_the_model(self):
@@ -391,7 +392,13 @@ class EmbedderTests(unittest.TestCase):
         self.assertIs(made["topic_index"].embedder, model)
         self.assertTrue(seg.index is made["router"].index is made["topic_index"], "one index for the whole chat")
         self.assertEqual((seg.return_threshold, seg.stay_threshold, limits["needed_threshold"]), (0.25, 0.14, 0.25))
-        self.assertIsNone(chat.deciders("keywords")[0])
+        self.assertIsNone(chat.deciders("laya")[0])
+
+    def test_chat_needs_a_key_for_the_topic_cards(self):
+        with patch("sys.argv", ["chat.py"]), patch.object(chat, "GeminiCardWriter") as writer:
+            writer.return_value.api_key = None
+            with self.assertRaisesRegex(SystemExit, "GEMINI_API_KEY"):
+                chat.main()
 
     @unittest.skipUnless(os.environ.get("PRISM_REAL_EMBEDDINGS"), "set PRISM_REAL_EMBEDDINGS=1 to load EmbeddingGemma")
     def test_real_model(self):

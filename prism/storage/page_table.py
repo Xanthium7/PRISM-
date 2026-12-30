@@ -24,7 +24,3 @@ class PageTable:
 
     def clear(self) -> None:
         self._where.clear()
-
-
-# Backward-compatibility alias
-LocationBook = PageTable

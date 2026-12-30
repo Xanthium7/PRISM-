@@ -1,13 +1,12 @@
 """Chat in the terminal, with several separate chats.
 
-    python chat.py             offline: no model, shows what PRISM would send to one
-    python chat.py --gemini    replies and topic cards from Gemini (uses GEMINI_API_KEY)
-    python chat.py --decision  Gemini Decision picks the topics and loads whole topics (experimental; sends
-                               topic cards and your latest messages to Google; uses GEMINI_API_KEY)
-    python chat.py --keywords  without the embedding model: topics by shared words, search by MiniLM
+    python chat.py             no replies: shows what PRISM would send to a model
+    python chat.py --gemini    replies from Gemini
+    python chat.py --decision  Gemini Decision picks the topics and loads whole topics (experimental)
     python chat.py --laya      Laya decides the topics, search by MiniLM (kept for comparison)
     python chat.py --no-l3     without L3 search
 
+Gemini always writes the topic cards, so GEMINI_API_KEY is needed and your messages are sent to Google.
 EmbeddingGemma picks the topics and searches old pages. Download it once first:
     python -m prism.embedding
 """
@@ -23,8 +22,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from prism import (  # noqa: E402
-    ContextManager, EmbeddingError, GeminiDecider, KeywordCardWriter, GeminiCardWriter, GemmaEmbedder, KeywordRouter,
-    KeywordSegmenter,
+    ContextManager, EmbeddingError, GeminiCardWriter, GeminiDecider, GemmaEmbedder,
     L1, L1FullError, L2, LayaRouter, LayaSegmenter, PageTable, SearchRouter, SearchSegmenter, SessionManager,
     StoreError, TopicIndex, TopicTable)
 
@@ -172,13 +170,11 @@ def deciders(kind: str) -> tuple:
     """(embedder for L3, function that makes the parts of one chat, limits). The limits belong to the model."""
     if kind == "laya":
         return None, lambda store: {"segmenter": LayaSegmenter(), "router": LayaRouter()}, {"needed_threshold": 0.4}
-    if kind == "keywords":
-        return None, lambda store: {"segmenter": KeywordSegmenter(), "router": KeywordRouter()}, {"needed_threshold": 0.4}
     gemma = GemmaEmbedder()
     try:
         gemma.embed_query(["ready?"])              # load it now, so a missing model is noticed at the start
     except EmbeddingError as exc:
-        raise SystemExit(f"{exc}\nOr start without it: python chat.py --keywords")
+        raise SystemExit(str(exc))
 
     if kind == "decision":
         def decision(store) -> dict:
@@ -195,9 +191,8 @@ def deciders(kind: str) -> tuple:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Chat with PRISM in the terminal")
-    parser.add_argument("--gemini", action="store_true", help="Replies and topic cards from Gemini")
+    parser.add_argument("--gemini", action="store_true", help="Replies from Gemini")
     how = parser.add_mutually_exclusive_group()
-    how.add_argument("--keywords", action="store_true", help="Pick topics by shared words, without EmbeddingGemma")
     how.add_argument("--laya", action="store_true", help="Pick topics with Laya, without EmbeddingGemma")
     how.add_argument("--decision", action="store_true", help="Pick topics with Gemini Decision (sends them to Google)")
     parser.add_argument("--no-l3", action="store_true", help="Do not search old pages")
@@ -206,8 +201,10 @@ def main() -> None:
 
     if args.decision and args.no_l3:
         parser.error("--decision needs L3")
-    writer = GeminiCardWriter() if args.gemini or args.decision else KeywordCardWriter()
-    kind = "decision" if args.decision else "laya" if args.laya else "keywords" if args.keywords else "gemma"
+    writer = GeminiCardWriter()
+    if not writer.api_key:
+        raise SystemExit("Set GEMINI_API_KEY, for example in a .env file. Gemini writes the topic cards.")
+    kind = "decision" if args.decision else "laya" if args.laya else "gemma"
     embedder, parts, limits = deciders(kind)
 
     def build(store, l3):

@@ -12,9 +12,10 @@ import time
 import unittest
 from pathlib import Path
 
-from prism import (ContextManager, KeywordCardWriter, L1, L2, L3, Message, PageTable, SegmentDecision, Store,
+from prism import (ContextManager, L1, L2, L3, PageTable, SegmentDecision, Store,
                    StoreError, TopicTable, conversations, reset_all)
 from tests.fulltest import ScriptedRouter, ScriptedSegmenter
+from tests.keywords import KeywordCardWriter
 from tests.test_l3 import words_embedder
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CHILD = """
 import sys, time
 from prism import *
+from tests.keywords import KeywordCardWriter, KeywordRouter
 class Seg:
     n = 0
     def decide(self, open_topic, closed, recent, msg):

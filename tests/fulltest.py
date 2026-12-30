@@ -36,7 +36,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from prism import (ContextManager, KeywordCardWriter, KeywordRouter, KeywordSegmenter, L1, L1FullError, L2,
+from prism import (ContextManager, L1, L1FullError, L2,
                    Message, PageBlock, PageTable, SegmentDecision, TopicTable)
 from prism.deciders import (
     LLMCardWriter,
@@ -47,7 +47,7 @@ from prism.deciders import (
     reset_shared_router,
 )
 from prism.models import Topic, TopicCard
-from prism.storage import LocationBook
+from tests.keywords import KeywordCardWriter, KeywordRouter, KeywordSegmenter
 
 GAP = "[earlier messages omitted]"
 DEFAULT_OUT = os.environ.get("PRISM_REPORT_DIR", "test_reports")
@@ -531,7 +531,6 @@ class TestUnitStorage(PrismCase):
         pt.set(0, "L1")
         self.eq(pt.where(0), "L1", "set() overwrites the previous layer")
         self.raises(KeyError, lambda: pt.where(99), "where() on an unknown page raises KeyError")
-        self.check(LocationBook is PageTable, "LocationBook is a backward-compatible alias")
 
     def test_U6_TopicTable_lifecycle(self):
         """Topics get increasing ids, only one can be open, and closing/reopening works."""
@@ -1054,7 +1053,7 @@ class TestDeciders(PrismCase):
         often = [PageBlock(seq=0, topic_id=1, data=[Message("user", "zebra " + " ".join(f"rare{chr(97 + i)}{chr(97 + j)}x" for j in range(8)))
                                                     for i in range(5)], is_open=False)]
         self.eq(w.write(None, often).entities[0], "zebra", "the word used in most messages comes first")
-        code = ("from prism import KeywordCardWriter, Message, PageBlock; print(KeywordCardWriter().write(None, "
+        code = ("from prism import Message, PageBlock; from tests.keywords import KeywordCardWriter; print(KeywordCardWriter().write(None, "
                 "[PageBlock(0, 1, [Message('user', 'violin guitar piano drum flute cello harp banjo oboe tuba')])]).entities)")
         runs = {subprocess.run([sys.executable, "-B", "-c", code], cwd=ROOT_DIR, capture_output=True, text=True, check=True,
                                env={**os.environ, "PYTHONHASHSEED": seed}).stdout for seed in ("1", "2", "3")}

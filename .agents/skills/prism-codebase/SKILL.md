@@ -36,7 +36,6 @@ prism/
     topic_table.py   — TopicTable: single-open-topic lifecycle manager
   deciders/
     interfaces.py    — Segmenter, Router, CardWriter (Protocols) + SegmentDecision
-    keywords.py      — KeywordSegmenter, KeywordRouter, KeywordCardWriter (offline heuristics)
     search_decider.py — SearchSegmenter, SearchRouter (EmbeddingGemma; what the chat uses)
     gemini_decider.py — GeminiDecider: segmenter and router in one, used with load_by_topic=True (experimental, needs GEMINI_API_KEY)
     laya_decider.py  — LayaSegmenter, LayaRouter (kept for comparison)
@@ -109,10 +108,10 @@ class CardWriter(Protocol):
 
 ### Offline fakes (no API needed, used in D1–D3 and E tests)
 
-- `KeywordSegmenter`: word-overlap with stopword removal + rudimentary s-stemming.
+- `KeywordSegmenter` (tests only, `tests/keywords.py`): word-overlap with stopword removal + rudimentary s-stemming.
   `continue` if overlap ≥ 0.2, `return` if closed topic scores ≥ 0.34 and beats open score, else `new`.
-- `KeywordRouter`: `min(1.0, 2 × word_overlap)` per topic card.
-- `KeywordCardWriter`: the 6 words found in most messages as entities, user messages as key_facts.
+- `KeywordRouter` (tests only, `tests/keywords.py`): `min(1.0, 2 × word_overlap)` per topic card.
+- `KeywordCardWriter` (tests only, `tests/keywords.py`): the 6 words found in most messages as entities, user messages as key_facts.
 
 Most tests (U, S, R, B, P, T, C) use `ScriptedSegmenter` / `ScriptedRouter` instead —
 deterministic per-turn overrides that keep tests decider-agnostic.

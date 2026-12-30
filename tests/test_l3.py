@@ -8,10 +8,11 @@ import random
 import re
 import unittest
 
-from prism import ContextManager, KeywordCardWriter, L1, L2, L3, Message, PageBlock, PageTable, TopicCard, TopicTable
+from prism import ContextManager, L1, L2, L3, Message, PageBlock, PageTable, TopicCard, TopicTable
 from prism.context_manager import is_bare_followup
 from prism.storage.l3 import _chunk_page
 from tests.fulltest import ScriptedRouter, ScriptedSegmenter
+from tests.keywords import KeywordCardWriter
 
 FILLER = "The weather stayed calm while everybody walked along the quiet river path. "
 

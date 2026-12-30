@@ -18,13 +18,12 @@
    - [L1FullError](#l1fullerror)
    - [L1 (Level 1 Active Working Memory)](#l1-level-1-active-working-memory)
    - [L2 (Level 2 Archival Memory)](#l2-level-2-archival-memory)
-   - [PageTable (LocationBook)](#pagetable-locationbook)
+   - [PageTable](#pagetable)
    - [TopicTable](#topictable)
 5. [Cognitive Deciders Subsystem (`prism.deciders`)](#5-cognitive-deciders-subsystem-prismdeciders)
    - [SegmentDecision & Segmenter Protocol](#segmentdecision--segmenter-protocol)
-   - [KeywordSegmenter](#keywordsegmenter)
-   - [Router Protocol & KeywordRouter](#router-protocol--keywordrouter)
-   - [CardWriter Protocol, KeywordCardWriter & LLMCardWriter](#cardwriter-protocol-keywordcardwriter--llmcardwriter)
+   - [Router Protocol](#router-protocol)
+   - [CardWriter Protocol & LLMCardWriter](#cardwriter-protocol--llmcardwriter)
 6. [Orchestrator: ContextManager (`prism.context_manager`)](#6-orchestrator-contextmanager-prismcontext_manager)
    - [Class Responsibilities & State Attributes](#class-responsibilities--state-attributes)
    - [Public API Methods](#public-api-methods)
@@ -289,7 +288,7 @@ def as_text(self) -> str:
   - `entities` = `["Kerala", "Alappuzha"]`
   - Calling `card.as_text()` yields:  
     `"Kerala Backwaters | Planned trip in December. | User traveling in Dec | Kerala | Alappuzha"`
-  - *Outcome*: This condensed string is passed to `KeywordRouter` to calculate lexical similarity against a new incoming user query without loading the raw conversational transcripts into memory.
+  - *Outcome*: This condensed string is passed to the router to score it against a new incoming user query without loading the raw conversational transcripts into memory.
 
 ---
 
@@ -469,7 +468,7 @@ An in-memory holding area for pages that were evicted from `L1`. It has no token
 
 ---
 
-### `PageTable` (LocationBook)
+### `PageTable`
 Defined in [`prism/storage/page_table.py:L9-L25`](file:///d:/Projects/PRISM/files/prism/storage/page_table.py#L9-L25).  
 Acts as the Memory Management Unit (MMU) tracking the exact layer residency of every page in the system.
 
@@ -548,24 +547,10 @@ classDiagram
         <<Protocol>>
         +write(old_card, pages) TopicCard
     }
-    class KeywordSegmenter {
-        +float continue_threshold
-        +float return_threshold
-        +decide(...) SegmentDecision
-    }
-    class KeywordRouter {
-        +score(...) dict~int, float~
-    }
-    class KeywordCardWriter {
-        +write(...) TopicCard
-    }
     class LLMCardWriter {
         +write(...) TopicCard
         +_call_llm(prompt) str
     }
-    Segmenter <|.. KeywordSegmenter
-    Router <|.. KeywordRouter
-    CardWriter <|.. KeywordCardWriter
     CardWriter <|.. LLMCardWriter
 ```
 
@@ -596,18 +581,7 @@ class Segmenter(Protocol):
 
 ---
 
-### `KeywordSegmenter`
-Defined in [`prism/deciders/keywords.py:L34-L68`](file:///d:/Projects/PRISM/files/prism/deciders/keywords.py#L34-L68). Fast, zero-dependency offline implementation based on vocabulary overlap:
-1. Filters out English stopwords (e.g. `the`, `and`, `with`, `about`).
-2. Computes the word overlap between `new_msg` and the current topic (`open_score`).
-3. Computes the word overlap against each closed topic card (`s`).
-4. If a closed topic scores `s >= return_threshold (0.34)` and `s > open_score`, emits `SegmentDecision("return", best_id, best_score)`.
-5. If `open_score >= continue_threshold (0.2)` or `len(msg_words) <= 2` (short replies like "yes", "got it"), emits `SegmentDecision("continue")`.
-6. Otherwise, emits `SegmentDecision("new")`.
-
----
-
-### `Router` Protocol & `KeywordRouter`
+### `Router` Protocol
 Defined in [`prism/deciders/interfaces.py:L28-L37`](file:///d:/Projects/PRISM/files/prism/deciders/interfaces.py#L28-L37).
 
 #### `Router` Signature
@@ -622,13 +596,7 @@ class Router(Protocol):
 ```
 Returns a mapping of `{topic_id: probability_needed}` where probability is between `0.0` and `1.0`. Any topic scoring `>= needed_threshold` (default `0.5`) is deemed **wanted**, causing its pages to be pulled from `L2` into `L1`.
 
-#### `KeywordRouter`
-Defined in [`prism/deciders/keywords.py:L70-L79`](file:///d:/Projects/PRISM/files/prism/deciders/keywords.py#L70-L79).  
-Computes `min(1.0, 2 * overlap(msg_words, words(topic.card.as_text())))`.
-
----
-
-### `CardWriter` Protocol, `KeywordCardWriter` & `LLMCardWriter`
+### `CardWriter` Protocol & `LLMCardWriter`
 Defined in [`prism/deciders/interfaces.py:L39-L42`](file:///d:/Projects/PRISM/files/prism/deciders/interfaces.py#L39-L42).  
 Called synchronously when a topic closes to synthesize or update its [`TopicCard`](file:///d:/Projects/PRISM/files/prism/models.py#L39-L51).
 
@@ -637,10 +605,6 @@ Called synchronously when a topic closes to synthesize or update its [`TopicCard
 class CardWriter(Protocol):
     def write(self, old_card: TopicCard | None, pages: list[PageBlock]) -> TopicCard: ...
 ```
-
-#### `KeywordCardWriter`
-Defined in [`prism/deciders/keywords.py:L81-L98`](file:///d:/Projects/PRISM/files/prism/deciders/keywords.py#L81-L98).  
-Takes the 6 words (without stopwords) that appear in most messages as entities, ties in alphabetical order, so every run writes the same card. Records first 80 characters of user messages as key facts, and labels the card with the top 3 entities.
 
 #### `LLMCardWriter`
 Defined in [`prism/deciders/llm.py:L22-L42`](file:///d:/Projects/PRISM/files/prism/deciders/llm.py#L22-L42).  

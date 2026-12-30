@@ -21,17 +21,17 @@
    - [L1FullError](#l1fullerror)
    - [L1 (Level 1 Active Working Memory)](#l1-level-1-active-working-memory)
    - [L2 (Level 2 Archival Memory)](#l2-level-2-archival-memory)
-   - [PageTable (LocationBook)](#pagetable-locationbook)
+   - [PageTable](#pagetable)
    - [TopicTable](#topictable)
    - [L3 (search index)](#l3-search-index-optional)
    - [Store (saving and starting fresh)](#store-saving-and-starting-fresh-optional)
    - [SessionManager (several chats)](#sessionmanager-several-chats)
 5. [Cognitive Deciders Subsystem (`prism.deciders`)](#5-cognitive-deciders-subsystem-prismdeciders)
    - [SegmentDecision & Segmenter Protocol](#segmentdecision--segmenter-protocol)
-   - [KeywordSegmenter & LayaSegmenter](#keywordsegmenter--layasegmenter)
+   - [Segmenters](#segmenters)
    - [SearchSegmenter, SearchRouter & TopicIndex (used by the chat)](#searchsegmenter-and-searchrouter-used-by-the-chat)
-   - [Router Protocol, KeywordRouter & LayaRouter](#router-protocol-keywordrouter--layarouter)
-   - [CardWriter Protocol, KeywordCardWriter & LLMCardWriter](#cardwriter-protocol-keywordcardwriter--llmcardwriter)
+   - [Router Protocol & LayaRouter](#router-protocol--layarouter)
+   - [CardWriter Protocol & LLMCardWriter](#cardwriter-protocol--llmcardwriter)
 6. [Orchestrator: ContextManager (`prism.context_manager`)](#6-orchestrator-contextmanager-prismcontext_manager)
    - [Class Responsibilities & State Attributes](#class-responsibilities--state-attributes)
    - [Public API Methods](#public-api-methods)
@@ -59,7 +59,7 @@ The full record, with data, scripts and weaknesses, is in [`research/`](research
 | Finding old pages (L3) | EmbeddingGemma | Found all the needed chats more often than MiniLM |
 | Same or new topic | EmbeddingGemma | Better than Laya and MiniLM when the subject clearly changes |
 | Laya | Off, kept for comparison (`--laya`) | Adding it to Gemma gave no clear gain |
-| MiniLM | Lighter option for L3 (`--keywords` uses it) | About equal at ranking one topic, faster on longer text |
+| MiniLM | Lighter option for L3 (`--laya` uses it) | About equal at ranking one topic, faster on longer text |
 
 **Finding an old topic.** TopiOCQA, 126 messages that return to an old topic ([experiment 02](research/02-embedding-models/report.md)):
 
@@ -347,7 +347,7 @@ def as_text(self) -> str:
   - `entities` = `["Kerala", "Alappuzha"]`
   - Calling `card.as_text()` yields:  
     `"Kerala Backwaters | Planned trip in December. | User traveling in Dec | Kerala | Alappuzha"`
-  - *Outcome*: This condensed string is passed to `SearchRouter` (similarity in meaning) or `KeywordRouter` (shared words) to score it against a new incoming user query without loading the raw conversational transcripts into memory.
+  - *Outcome*: This condensed string is passed to `SearchRouter` (similarity in meaning) to score it against a new incoming user query without loading the raw conversational transcripts into memory.
 
 ---
 
@@ -566,7 +566,7 @@ manager.reset_all()                           # the same for every saved convers
 - To undo a reset, close the program and copy the backup over `chat-<id>.db`.
 - L4 documents are never touched.
 
-Demo: `python demo.py --save my-chat --l3`, `python demo.py --reset my-chat`, `python demo.py --reset-all`. Tests: `python -B -m unittest tests.test_store`.
+In the chat, `/reset` empties one conversation. Tests: `python -B -m unittest tests.test_store`.
 
 ---
 
@@ -585,11 +585,11 @@ sessions.delete(chat_id)                      # keeps a backup
 - Always use the manager returned by `create` or `open`. The previous one is closed and refuses messages, so record a reply before switching.
 - Without a title, a chat is listed by its first message.
 
-Try it: `python chat.py`. It uses EmbeddingGemma, which you download once with `python -m prism.embedding`. Add `--gemini` for real replies, `--keywords` to run without the model, `--laya` for Laya, or `--decision` for Gemini Decision (it sends your topic cards and latest messages to Google). Tests: `python -B -m unittest tests.test_sessions`.
+Try it: `python chat.py`. It uses EmbeddingGemma, which you download once with `python -m prism.embedding`. Gemini writes the topic cards, so `GEMINI_API_KEY` is needed and **your messages are sent to Google**, also without `--gemini`. Add `--gemini` for real replies, `--laya` for Laya, or `--decision` for Gemini Decision. Tests: `python -B -m unittest tests.test_sessions`.
 
 ---
 
-### `PageTable` (LocationBook)
+### `PageTable`
 Defined in [`prism/storage/page_table.py:L9-L25`](file:///d:/Projects/PRISM/files/prism/storage/page_table.py#L9-L25).  
 Acts as the Memory Management Unit (MMU) tracking the exact layer residency of every page in the system.
 
@@ -668,17 +668,6 @@ classDiagram
         <<Protocol>>
         +write(old_card, pages) TopicCard
     }
-    class KeywordSegmenter {
-        +float continue_threshold
-        +float return_threshold
-        +decide(...) SegmentDecision
-    }
-    class KeywordRouter {
-        +score(...) dict~int, float~
-    }
-    class KeywordCardWriter {
-        +write(...) TopicCard
-    }
     class LayaSegmenter {
         +float return_threshold
         +float continue_threshold
@@ -703,13 +692,10 @@ classDiagram
         +write(...) TopicCard
         +_call_llm(prompt) str
     }
-    Segmenter <|.. KeywordSegmenter
     Segmenter <|.. LayaSegmenter
     Segmenter <|.. SearchSegmenter
-    Router <|.. KeywordRouter
     Router <|.. LayaRouter
     Router <|.. SearchRouter
-    CardWriter <|.. KeywordCardWriter
     CardWriter <|.. LLMCardWriter
 ```
 
@@ -740,16 +726,7 @@ class Segmenter(Protocol):
 
 ---
 
-### `KeywordSegmenter` & `LayaSegmenter`
-
-#### `KeywordSegmenter`
-Defined in [`prism/deciders/keywords.py:L34-L68`](file:///d:/Projects/PRISM/files/prism/deciders/keywords.py#L34-L68). Fast, zero-dependency offline implementation based on vocabulary overlap:
-1. Filters out English stopwords (e.g. `the`, `and`, `with`, `about`).
-2. Computes the word overlap between `new_msg` and the current topic (`open_score`).
-3. Computes the word overlap against each closed topic card (`s`).
-4. If a closed topic scores `s >= return_threshold (0.34)` and `s > open_score`, emits `SegmentDecision("return", best_id, best_score)`.
-5. If `open_score >= continue_threshold (0.2)` or `len(msg_words) <= 2` (short replies like "yes", "got it"), emits `SegmentDecision("continue")`.
-6. Otherwise, emits `SegmentDecision("new")`.
+### Segmenters
 
 #### `SearchSegmenter` and `SearchRouter` (used by the chat)
 Defined in `prism/deciders/search_decider.py`. They compare the message with each topic using EmbeddingGemma (`prism/embedding.py`), the same model L3 can use:
@@ -780,7 +757,7 @@ The thresholds were chosen on the "tune" messages in `tests/laya_eval.py`. Run t
 
 ---
 
-### `Router` Protocol, `KeywordRouter` & `LayaRouter`
+### `Router` Protocol & `LayaRouter`
 Defined in [`prism/deciders/interfaces.py:L28-L37`](file:///d:/Projects/PRISM/files/prism/deciders/interfaces.py#L28-L37).
 
 #### `Router` Signature
@@ -795,10 +772,6 @@ class Router(Protocol):
 ```
 Returns a mapping of `{topic_id: probability_needed}` where probability is between `0.0` and `1.0`. Any topic scoring `>= needed_threshold` (default `0.5`) is deemed **wanted**, causing its pages to be pulled from `L2` into `L1`.
 
-#### `KeywordRouter`
-Defined in [`prism/deciders/keywords.py:L70-L79`](file:///d:/Projects/PRISM/files/prism/deciders/keywords.py#L70-L79).  
-Computes `min(1.0, 2 * overlap(msg_words, words(topic.card.as_text())))`.
-
 #### `LayaRouter`
 Defined in `prism/deciders/laya_decider.py`. Returns `{topic_id: probability}` for the closed topics, reusing the segmenter's answers from the same turn. Use it with `needed_threshold=0.4`.
 
@@ -806,7 +779,7 @@ On a CPU, Laya takes roughly a second per topic for each message. A GPU is much 
 
 ---
 
-### `CardWriter` Protocol, `KeywordCardWriter` & `LLMCardWriter`
+### `CardWriter` Protocol & `LLMCardWriter`
 Defined in [`prism/deciders/interfaces.py:L39-L42`](file:///d:/Projects/PRISM/files/prism/deciders/interfaces.py#L39-L42).  
 Called synchronously when a topic closes to synthesize or update its [`TopicCard`](file:///d:/Projects/PRISM/files/prism/models.py#L39-L51).
 
@@ -816,13 +789,9 @@ class CardWriter(Protocol):
     def write(self, old_card: TopicCard | None, pages: list[PageBlock]) -> TopicCard: ...
 ```
 
-#### `KeywordCardWriter`
-Defined in [`prism/deciders/keywords.py:L81-L98`](file:///d:/Projects/PRISM/files/prism/deciders/keywords.py#L81-L98).  
-Takes the 6 words (without stopwords) that appear in most messages as entities, ties in alphabetical order, so every run writes the same card. Records first 80 characters of user messages as key facts, and labels the card with the top 3 entities.
-
 #### `LLMCardWriter`
 Defined in [`prism/deciders/llm.py:L22-L42`](file:///d:/Projects/PRISM/files/prism/deciders/llm.py#L22-L42).  
-Prompts a fast, small model (e.g. Claude 3.5 Haiku) with a strict JSON schema prompt to update labels, descriptions, concrete facts (replacing contradictory facts), and entities, keeping the summary under 150 tokens. Sets `covered_through = max(p.seq for p in pages)`.
+Prompts a fast, small model (e.g. Claude 3.5 Haiku) with a strict JSON schema prompt to update labels, descriptions, concrete facts (replacing contradictory facts), and entities, keeping the project and every subject of the topic, in up to about 300 tokens. Sets `covered_through = max(p.seq for p in pages)`.
 
 ---
 

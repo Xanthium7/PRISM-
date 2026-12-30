@@ -44,7 +44,7 @@ Here is the complete breakdown of every data structure in PRISM, what fields it 
 ```mermaid
 graph TD
     subgraph Storage & Management
-        PT[PageTable / LocationBook] -->|Tracks layer for| PB[PageBlock]
+        PT[PageTable] -->|Tracks layer for| PB[PageBlock]
         TT[TopicTable] -->|Manages lifecycle of| T[Topic]
         L1[L1 Active Memory] -->|Holds hot| PB
         L2[L2 Archival Memory] -->|Holds cold| PB
@@ -67,7 +67,7 @@ graph TD
 
 ---
 
-### 1. `PageTable` (LocationBook)
+### 1. `PageTable`
 > **Analogy**: An OS Page Table (MMU) or a library book locator card.
 
 #### Fields
@@ -143,7 +143,7 @@ graph TD
 * **`as_text()` method**: Formats the card into a clean single string: `"label | description | facts | entities"`.
 
 #### How it helps the system
-* **Fast Cognitive Routing**: This is the **only** text that the Router (LayaRouter or KeywordRouter) and Segmenter inspect to evaluate previous topics.
+* **Fast Cognitive Routing**: This is the **only** text that the Router (such as SearchRouter) and Segmenter inspect to evaluate previous topics.
 * Instead of stuffing thousands of tokens of old chat transcripts into the prompt or running expensive embeddings on raw text, PRISM passes tiny ~100-token `TopicCard`s to Laya, allowing sub-50ms routing decisions with zero context bloat.
 
 ---
