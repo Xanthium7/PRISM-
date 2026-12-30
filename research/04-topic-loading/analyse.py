@@ -138,6 +138,33 @@ def fuller_cards() -> None:
         print(f"  {kind}: new cards better {sum(a and not b for a, b in x)}, worse {sum(b and not a for a, b in x)}")
 
 
+
+def paper() -> None:
+    """Ranges for the paper, on the check test's messages. Whole questions are resampled, because each
+    question is counted once per window size."""
+    import random
+    rows: dict[tuple, dict] = {}
+    for name in ("Lin_Wanyu", "Kenta_Tanaka"):
+        whole = json.loads((DATA / f"check_{name}.json").read_text(encoding="utf-8"))["questions"]
+        for r in whole + json.loads((DATA / f"search_first_{name}.json").read_text(encoding="utf-8")):
+            if r["after_limit"]:
+                kept = rows.setdefault((name, r["question"], r["size"]), {"marks": {}, "facts": {}})
+                for kind in ("marks", "facts"):
+                    kept[kind] |= r[kind] or {}
+    best = "3 hits, then topics"
+    print("\nFOR THE PAPER: difference in complete questions, 95% range from 2000 resamples of questions")
+    for new, other in ((best, "normal"), (best, "search"), (best, OLD), (NEW, OLD), (NEW, "search"), ("Decision, old loading", OLD)):
+        for kind in ("facts", "marks"):
+            groups: dict[tuple, list] = {}
+            for (name, q, _), r in rows.items():
+                if r[kind]:
+                    groups.setdefault((name, q), []).append(r[kind][new] - r[kind][other])
+            g, rng = list(groups.values()), random.Random(0)
+            share = lambda picked: 100 * sum(map(sum, picked)) / sum(map(len, picked))
+            spread = sorted(share(rng.choices(g, k=len(g))) for _ in range(2000))
+            print(f"  {new} minus {other}, {kind}: {share(g):+.1f} points [{spread[49]:+.1f}, {spread[1949]:+.1f}], {len(g)} questions")
+
+
 if __name__ == "__main__":
     first()
     check()
@@ -145,3 +172,4 @@ if __name__ == "__main__":
     search_first()
     rules()
     fuller_cards()
+    paper()
