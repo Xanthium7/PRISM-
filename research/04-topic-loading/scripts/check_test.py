@@ -8,7 +8,7 @@ import json
 import sys
 import time
 
-from shared import DATA, baselines, contexts, first_rules, records, topic_quality
+from shared import DATA, baselines, contexts, records, topic_quality
 
 from common.cards import CachedCards  # noqa: E402
 from common.data import realmem, realmem_facts, stretch  # noqa: E402
@@ -18,7 +18,6 @@ from common.methods import Prism  # noqa: E402
 
 PARTS = (("Lin_Wanyu", 850, 1250), ("Kenta_Tanaka", 950, 1250))
 SIZES = (8_000, 16_000, 32_000)
-first_rules()
 
 
 def main() -> None:

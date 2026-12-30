@@ -26,14 +26,11 @@ MAX_OLD_TOPICS = 253
 
 INTRO = ("A user and an assistant talk about several separate subjects. Below are the topics of their conversation, "
          "each with its summary and key facts, and then the user's new message.")
-WHERE = ("Which topic does the user's new message belong to? A topic is one project or goal, such as planning one trip or "
-         "following one fitness plan. All steps, details and problems of that project belong to the same topic.")
-SAME = ("It is about the same project or goal as the current topic, even if it is a new step or detail. "
-        "Also choose this for short replies such as \"yes\" or \"continue\".")
-OLD = ("It is about the same project or goal as old topic {t}: {label}, even if it asks about a different part "
-       "or a long time has passed.")
-NEW = ("It is about a project or goal that no topic above covers. "
-       "Do not choose this only because the message is about a new detail.")
+# Broader wording ("one project or goal, even a new step") was tested and did worse: research/04-topic-loading
+WHERE = "Where does the user's new message belong?"
+SAME = "It goes on with the subject of the latest messages, or is a short reply to them."
+OLD = "It goes back to old topic {t}: {label}"
+NEW = "It starts a subject that neither the current topic nor any old topic covers."
 ANSWER = ("Can topic {t} answer the user's new message, or does it hold facts, decisions or preferences "
           "needed for a good answer?")
 

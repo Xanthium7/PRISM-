@@ -101,8 +101,23 @@ def search_first() -> None:
         print(f"  3 hits against {other}: better {sum(a and not b for a, b in x)}, worse {sum(b and not a for a, b in x)} (corrected)")
 
 
+def rules() -> None:
+    files = [json.loads((DATA / f"rules_{n}.json").read_text(encoding="utf-8")) for n in ("Lin_Wanyu", "Kenta_Tanaka")]
+    print("\nCLEARER TOPIC RULES, messages 0 to 250")
+    for d in files:
+        for t in d["topics"]:
+            print(f"  {d['chat']} {t['rules']} rules: {t['topics']} topics, {t['returns']} returns, project in one topic "
+                  f"{t['project_in_one_topic']:.1%}, one project per topic {t['one_project_per_topic']:.1%}")
+    rows = [r for d in files for r in d["questions"] if r["after_limit"]]
+    table("all three windows together", rows)
+    for kind in ("marks", "facts"):
+        x = [(r[kind]["new rules"], r[kind]["first rules"]) for r in rows if r[kind]]
+        print(f"  {kind}: new rules better {sum(a and not b for a, b in x)}, worse {sum(b and not a for a, b in x)}")
+
+
 if __name__ == "__main__":
     first()
     check()
     misses()
     search_first()
+    rules()

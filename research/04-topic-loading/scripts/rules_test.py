@@ -7,7 +7,7 @@ Sends the messages to Gemini the first time, then uses saved answers. Rule for t
 import json
 import sys
 
-from shared import DATA, baselines, contexts, records, topic_quality
+from shared import DATA, baselines, clearer_rules, contexts, records, topic_quality
 
 from common import decision  # noqa: E402
 from common.cards import CachedCards  # noqa: E402
@@ -16,6 +16,7 @@ from common.embed_cache import CachedGemma  # noqa: E402
 from common.methods import Prism  # noqa: E402
 from first_test import Answer, Topics  # noqa: E402
 
+clearer_rules()
 decision.TOKENS_PER_MINUTE = 24_000               # half of the free limit, for two chats at once
 
 

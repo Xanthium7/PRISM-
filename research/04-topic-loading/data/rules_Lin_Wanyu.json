@@ -1,0 +1,1593 @@
+{
+ "chat": "Lin_Wanyu",
+ "topics": [
+  {
+   "rules": "first",
+   "returns": 16,
+   "topics": 28,
+   "one_project_per_topic": 0.959384511960561,
+   "project_in_one_topic": 0.6739677744209466
+  },
+  {
+   "rules": "new",
+   "returns": 19,
+   "topics": 29,
+   "one_project_per_topic": 0.9795522025732479,
+   "project_in_one_topic": 0.6567849949647533
+  }
+ ],
+ "questions": [
+  {
+   "question": "realmem-Lin_Wanyu-40",
+   "size": 8000,
+   "history": 7355,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-62",
+   "size": 8000,
+   "history": 12564,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-82",
+   "size": 8000,
+   "history": 15343,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-88",
+   "size": 8000,
+   "history": 17177,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": false,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-90",
+   "size": 8000,
+   "history": 17702,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": false,
+    "first rules": true,
+    "new rules": false
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": false
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-96",
+   "size": 8000,
+   "history": 19968,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-100",
+   "size": 8000,
+   "history": 21554,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": false,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Lin_Wanyu-112",
+   "size": 8000,
+   "history": 23446,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-114",
+   "size": 8000,
+   "history": 23612,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-136",
+   "size": 8000,
+   "history": 27895,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-138",
+   "size": 8000,
+   "history": 28047,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": false
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": false
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-146",
+   "size": 8000,
+   "history": 30576,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-148",
+   "size": 8000,
+   "history": 30740,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-156",
+   "size": 8000,
+   "history": 33333,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-170",
+   "size": 8000,
+   "history": 35716,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": false,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-172",
+   "size": 8000,
+   "history": 35969,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-180",
+   "size": 8000,
+   "history": 38024,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-190",
+   "size": 8000,
+   "history": 39824,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-192",
+   "size": 8000,
+   "history": 40084,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": false,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": false,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-194",
+   "size": 8000,
+   "history": 41396,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": false,
+    "first rules": false,
+    "new rules": false
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-210",
+   "size": 8000,
+   "history": 44764,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-224",
+   "size": 8000,
+   "history": 47000,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-232",
+   "size": 8000,
+   "history": 50079,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-234",
+   "size": 8000,
+   "history": 50336,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-244",
+   "size": 8000,
+   "history": 52653,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Lin_Wanyu-40",
+   "size": 16000,
+   "history": 7355,
+   "after_limit": false,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-62",
+   "size": 16000,
+   "history": 12564,
+   "after_limit": false,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-82",
+   "size": 16000,
+   "history": 15343,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-88",
+   "size": 16000,
+   "history": 17177,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-90",
+   "size": 16000,
+   "history": 17702,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": false
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": false
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-96",
+   "size": 16000,
+   "history": 19968,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-100",
+   "size": 16000,
+   "history": 21554,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Lin_Wanyu-112",
+   "size": 16000,
+   "history": 23446,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-114",
+   "size": 16000,
+   "history": 23612,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-136",
+   "size": 16000,
+   "history": 27895,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-138",
+   "size": 16000,
+   "history": 28047,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": false
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": false
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-146",
+   "size": 16000,
+   "history": 30576,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-148",
+   "size": 16000,
+   "history": 30740,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-156",
+   "size": 16000,
+   "history": 33333,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-170",
+   "size": 16000,
+   "history": 35716,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-172",
+   "size": 16000,
+   "history": 35969,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-180",
+   "size": 16000,
+   "history": 38024,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-190",
+   "size": 16000,
+   "history": 39824,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-192",
+   "size": 16000,
+   "history": 40084,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": false,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": false,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-194",
+   "size": 16000,
+   "history": 41396,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-210",
+   "size": 16000,
+   "history": 44764,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-224",
+   "size": 16000,
+   "history": 47000,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-232",
+   "size": 16000,
+   "history": 50079,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-234",
+   "size": 16000,
+   "history": 50336,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-244",
+   "size": 16000,
+   "history": 52653,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Lin_Wanyu-40",
+   "size": 32000,
+   "history": 7355,
+   "after_limit": false,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-62",
+   "size": 32000,
+   "history": 12564,
+   "after_limit": false,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-82",
+   "size": 32000,
+   "history": 15343,
+   "after_limit": false,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-88",
+   "size": 32000,
+   "history": 17177,
+   "after_limit": false,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-90",
+   "size": 32000,
+   "history": 17702,
+   "after_limit": false,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-96",
+   "size": 32000,
+   "history": 19968,
+   "after_limit": false,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-100",
+   "size": 32000,
+   "history": 21554,
+   "after_limit": false,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": null
+  },
+  {
+   "question": "realmem-Lin_Wanyu-112",
+   "size": 32000,
+   "history": 23446,
+   "after_limit": false,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-114",
+   "size": 32000,
+   "history": 23612,
+   "after_limit": false,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-136",
+   "size": 32000,
+   "history": 27895,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-138",
+   "size": 32000,
+   "history": 28047,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-146",
+   "size": 32000,
+   "history": 30576,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-148",
+   "size": 32000,
+   "history": 30740,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-156",
+   "size": 32000,
+   "history": 33333,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-170",
+   "size": 32000,
+   "history": 35716,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-172",
+   "size": 32000,
+   "history": 35969,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-180",
+   "size": 32000,
+   "history": 38024,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-190",
+   "size": 32000,
+   "history": 39824,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-192",
+   "size": 32000,
+   "history": 40084,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-194",
+   "size": 32000,
+   "history": 41396,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-210",
+   "size": 32000,
+   "history": 44764,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-224",
+   "size": 32000,
+   "history": 47000,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-232",
+   "size": 32000,
+   "history": 50079,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-234",
+   "size": 32000,
+   "history": 50336,
+   "after_limit": true,
+   "marks": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": {
+    "normal": false,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   }
+  },
+  {
+   "question": "realmem-Lin_Wanyu-244",
+   "size": 32000,
+   "history": 52653,
+   "after_limit": true,
+   "marks": {
+    "normal": true,
+    "search": true,
+    "first rules": true,
+    "new rules": true
+   },
+   "facts": null
+  }
+ ],
+ "new_rules_topic_of_message": [
+  1,
+  1,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  2,
+  2,
+  6,
+  6,
+  6,
+  6,
+  7,
+  7,
+  7,
+  7,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  11,
+  11,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  5,
+  5,
+  12,
+  12,
+  12,
+  12,
+  12,
+  12,
+  12,
+  12,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  13,
+  13,
+  13,
+  13,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  14,
+  14,
+  14,
+  14,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  16,
+  16,
+  16,
+  16,
+  16,
+  16,
+  17,
+  17,
+  17,
+  17,
+  17,
+  17,
+  18,
+  18,
+  18,
+  18,
+  18,
+  18,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  19,
+  19,
+  19,
+  19,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  20,
+  20,
+  21,
+  21,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  22,
+  22,
+  22,
+  22,
+  22,
+  22,
+  22,
+  22,
+  2,
+  2,
+  6,
+  6,
+  6,
+  6,
+  23,
+  23,
+  23,
+  23,
+  2,
+  2,
+  6,
+  6,
+  6,
+  6,
+  24,
+  24,
+  24,
+  24,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  25,
+  25,
+  26,
+  26,
+  26,
+  26,
+  26,
+  26,
+  27,
+  27,
+  27,
+  27,
+  27,
+  27,
+  26,
+  26,
+  26,
+  26,
+  26,
+  26,
+  26,
+  26,
+  16,
+  16,
+  16,
+  16,
+  16,
+  16,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  28,
+  28,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  29,
+  29,
+  29,
+  29,
+  29,
+  29,
+  17,
+  17,
+  17,
+  17,
+  17,
+  17
+ ]
+}

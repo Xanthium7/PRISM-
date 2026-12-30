@@ -118,6 +118,29 @@ The misses above led to a change: the 3 best search hits from any topic (similar
 
 *Read like the table above.* Against topics only, 3 hits completed 4 more questions and lost none. Against plain search it was better on 7 and worse on 2, over all sizes. **These are the questions that suggested the change, so this is not proof.** The number stays at 3, chosen before the run; 1 to 10 hits give 85 to 88, so it matters little.
 
+## Clearer rules for same, old and new topic: tested, not kept
+Projects are split over several topics, so we told Gemini Decision that a topic is one project or goal and that a new step or detail does not start a new one (`clearer_rules` in `scripts/shared.py`). Messages 0 to 250 of both chats, 3 search hits first, [rule](rule.md) written before the test.
+
+| | First rules | Clearer rules | Needed | |
+|---|---|---|---|---|
+| Project in one topic, Lin | 67.4% | 65.7% | higher | failed |
+| Project in one topic, Kenta | 74.5% | 75.5% | higher | met |
+| One project per topic, Lin / Kenta | 95.9% / 92.2% | 98.0% / 91.9% | at least 90% | met |
+| Complete questions, RealMem's marks | 84/88 | 81/88 | not fewer | failed |
+| Complete questions, corrected | 67/70 | 65/70 | not fewer | failed |
+
+*Complete questions are added over 8k, 16k and 32k.* Plain search got 76/88 and 67/70. The rules were taken out again. The differences are small, but nothing suggests a gain.
+
+**Why it could not work: the cards forget.** We read what Gemini saw where a project was split:
+
+| Message | Old topic it belongs to | What that topic's card said by then |
+|---|---|---|
+| "I tried that tasting method yesterday, the WSET one" | Wine studies | "Decentralized Blockchain Smart Voting Startup", nothing about wine |
+| "I managed to link my main bank account" | Financial planning | "Managing Workplace Exhaustion" |
+| "We did a good job with Anna's character" | The film script | Script is paused. Anna is not mentioned |
+
+Each time a topic closes, its card is rewritten to the *currently active* state in about 150 tokens. One stray message, or one side remark, can replace the subject of the whole topic. No rule can make Gemini recognise a project that its card no longer mentions.
+
 ## Weaknesses
 - Few questions, two chats, both AI-generated.
 - Topics still split: 67% to 74% of a project is in its largest topic.

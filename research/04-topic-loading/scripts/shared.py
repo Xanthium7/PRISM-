@@ -9,13 +9,17 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests" / "Evaluation")]
 
 from common.methods import NormalWindow, PlainSearch  # noqa: E402
 
-def first_rules() -> None:
-    """Use the topic rules of the check test, so that its saved answers are found again."""
+def clearer_rules() -> None:
+    """The broader topic rules that were tested and not kept."""
     from prism.deciders import gemini_decider as d
-    d.WHERE = "Where does the user's new message belong?"
-    d.SAME = "It goes on with the subject of the latest messages, or is a short reply to them."
-    d.OLD = "It goes back to old topic {t}: {label}"
-    d.NEW = "It starts a subject that neither the current topic nor any old topic covers."
+    d.WHERE = ("Which topic does the user's new message belong to? A topic is one project or goal, such as planning one trip or "
+             "following one fitness plan. All steps, details and problems of that project belong to the same topic.")
+    d.SAME = ("It is about the same project or goal as the current topic, even if it is a new step or detail. "
+            "Also choose this for short replies such as \"yes\" or \"continue\".")
+    d.OLD = ("It is about the same project or goal as old topic {t}: {label}, even if it asks about a different part "
+           "or a long time has passed.")
+    d.NEW = ("It is about a project or goal that no topic above covers. "
+           "Do not choose this only because the message is about a new detail.")
 
 
 HIGH_WATER = 0.85                                 # PRISM keeps the rest free for the reply
