@@ -17,7 +17,7 @@ from typing import Any, Callable
 
 from .context_manager import ContextManager
 from .files import FileManager
-from .storage import L3, Store, conversations
+from .storage import DEFAULT_LIBRARY_DB, L3, LibraryStore, Store, conversations
 from .storage.l3 import delete_collections
 from .storage.store import DEFAULT_DATA_DIR
 
@@ -103,9 +103,14 @@ class SessionManager:
             self.close()
         with Store(cid, self.data_dir) as store:
             saved = store.backup() if backup and not store.is_empty() else None
-            if self.files is not None:
+            library = self.data_dir / DEFAULT_LIBRARY_DB
+            if self.files is not None or library.exists():
                 try:
-                    self.files.detach_all_for_chat(cid)
+                    if self.files is not None:
+                        self.files.detach_all_for_chat(cid)
+                    else:                              # L4 is off now, but the chat may have files from before
+                        with LibraryStore(library) as store_l4:
+                            store_l4.detach_all_for_chat(cid)
                 except Exception as exc:
                     raise OSError(f"could not detach library files from chat '{cid}': {exc}") from exc
             store.clear()

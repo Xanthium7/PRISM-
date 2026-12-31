@@ -11,8 +11,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from prism import (ContextManager, L1, L2, PageTable, SessionManager, Store, StoreError, TopicTable)
-from prism.chat import Chat, GeminiReply, offline_reply
+from prism import (ContextManager, L1, L2, LibraryStore, PageTable, SessionManager, Store, StoreError, TopicTable)
+from prism.chat import Chat, GeminiReply, main, offline_reply
 from tests.keywords import KeywordCardWriter, KeywordRouter, KeywordSegmenter
 from tests.test_l3 import words_embedder
 from tests.test_store import pages_of, text_of, topics_of
@@ -230,6 +230,37 @@ class TerminalChatTests(SessionCase):
         saved = text_of(self.s.open(self.s.list()[0].id))
         self.assertTrue(saved[0].startswith("[pasted text "))
         self.assertEqual(saved[1:3], ["mango", "apple"])
+
+    def test_documents_and_pastes_are_only_used_with_the_l4_flag(self):
+        for flags, on in (([], False), (["--l4"], True)):
+            made = {}
+
+            class FakeSessions:
+                def __init__(self, build, use_l3, embedder, files):
+                    made.update(build=build, files=files)
+
+            with patch("sys.argv", ["chat.py", *flags]), patch("prism.chat.GeminiCardWriter"), \
+                    patch("prism.chat.deciders", return_value=(words_embedder, lambda store: {}, {})), \
+                    patch("prism.chat.SessionManager", FakeSessions), patch("prism.chat.Chat"), \
+                    patch("prism.chat.FileManager") as file_manager, \
+                    patch("prism.chat.ContextManager") as manager:
+                main()
+                made["build"](store=None, l3=None)
+            self.assertEqual(file_manager.called, on)
+            self.assertEqual(made["files"] is not None, on)
+            self.assertEqual(manager.call_args.kwargs["enable_pastes"], on)
+
+    def test_file_commands_without_l4_say_how_to_turn_it_on(self):
+        self.assertIn("python chat.py --l4", self.run_chat("/upload x.pdf"))
+
+    def test_delete_without_l4_still_detaches_files(self):
+        cid = self.chat("mango")
+        with LibraryStore(self.dir / "library.db") as library:
+            library.add_file(file_id="f1", name="a.md", file_type=".md", size=1, mtime_ns=1, source_path=None,
+                             card={}, sections=[("text", "intro")], chat_id=cid)
+            self.s.delete(cid)
+            self.assertEqual(library.chats_using("f1"), [])
+            self.assertIsNotNone(library.get_file("f1"))
 
     def test_offline_mode_saves_no_fake_reply(self):
         out = self.run_chat("mango", "apple mango", reply=offline_reply)

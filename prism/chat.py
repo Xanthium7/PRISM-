@@ -4,6 +4,7 @@
     python chat.py --gemini    replies from Gemini
     python chat.py --decision  Gemini Decision picks the topics and loads whole topics (experimental)
     python chat.py --no-l3     without L3 search
+    python chat.py --l4        also search your documents and store long pastes
 
 Gemini always writes the topic cards, so GEMINI_API_KEY is needed and your messages are sent to Google.
 EmbeddingGemma picks the topics and searches old pages. Download it once first:
@@ -34,6 +35,8 @@ HELP = """Type a message, or:
   /new [title]      start a new chat
   /open NUMBER      switch to a chat from the list
   /rename TITLE     name this chat
+  /paste            enter multi-line paste mode; finish with a line containing <<<END>>>
+ With --l4:
   /upload PATH      add a document to the library and attach it to this chat
   /files            list documents attached to this chat
   /library          list all documents in the shared library
@@ -41,7 +44,7 @@ HELP = """Type a message, or:
   /detach NAME      detach a document from this chat (keeps it in library)
   /retry NAME       retry indexing a failed library document
   /forget NAME      delete a document from the library (asks first)
-  /paste            enter multi-line paste mode; finish with a line containing <<<END>>>
+ Always:
   /reset            empty this chat (keeps a backup; keeps files attached)
   /delete           delete this chat (keeps a backup; keeps library files)
   /memory           show what is in L1 and L2
@@ -188,7 +191,7 @@ class Chat:
 
     def _require_files(self) -> FileManager | None:
         if self.sessions.files is None:
-            print("  File library is not enabled in this session.")
+            print("  Documents are off. Start with: python chat.py --l4")
             return None
         return self.sessions.files
 
@@ -393,6 +396,7 @@ def main() -> None:
     parser.add_argument("--gemini", action="store_true", help="Replies from Gemini")
     parser.add_argument("--decision", action="store_true", help="Pick topics with Gemini Decision (sends them to Google)")
     parser.add_argument("--no-l3", action="store_true", help="Do not search old pages")
+    parser.add_argument("--l4", action="store_true", help="Use uploaded documents and store long pastes")
     parser.add_argument("--l1", type=int, default=1000, help="Size of L1 in tokens (default 1000)")
     args = parser.parse_args()
 
@@ -404,18 +408,15 @@ def main() -> None:
     kind = "decision" if args.decision else "gemma"
     embedder, parts, limits = deciders(kind)
 
-    card_writer = GeminiFileCardWriter(writer) if args.gemini else None
-    files = FileManager(
-        DEFAULT_DATA_DIR,
-        embedder=embedder,
-        card_writer=card_writer,
-        auto_start_worker=embedder is not None,
-    )
+    files = None
+    if args.l4:
+        files = FileManager(DEFAULT_DATA_DIR, embedder=embedder, auto_start_worker=True,
+                            card_writer=GeminiFileCardWriter(writer) if args.gemini else None)
 
     def build(store, l3, files=None):
         return ContextManager(l1=L1(args.l1), l2=L2(), topics=TopicTable(), page_table=PageTable(),
                               card_writer=writer, l3=l3, store=store, files=files,
-                              enable_pastes=True, **parts(store), **limits)
+                              enable_pastes=args.l4, **parts(store), **limits)
 
     sessions = SessionManager(build, use_l3=not args.no_l3, embedder=embedder, files=files)
     Chat(sessions, GeminiReply(writer) if args.gemini else offline_reply).run()
