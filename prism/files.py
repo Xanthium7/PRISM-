@@ -41,10 +41,6 @@ class FileRetryError(RuntimeError):
     """A failed file cannot be retried in its current state."""
 
 
-class FileCardError(RuntimeError):
-    """An optional file-card writer failed to produce a summary."""
-
-
 class FileCardWriter(Protocol):
     provider_name: str
 
@@ -544,6 +540,7 @@ class FileManager:
         self.config = config or FilesConfig()
         self.embedder = embedder
         self.card_writer = card_writer
+        self.summary_error: str | None = None  # why the last upload has no summary, or None
         self.library = library or LibraryStore(self.data_dir / self.config.library_db_name)
         self.index = index or L4(
             str(self.data_dir / self.config.chroma_dir_name),
@@ -606,6 +603,7 @@ class FileManager:
         Never calls the embedder. Optionally queues Stage 2 background embedding.
         Returns (FileRecord, created).
         """
+        self.summary_error = None
         file_path = Path(path)
         if not file_path.exists():
             raise ReaderError(f"Source file does not exist: {file_path}")
@@ -659,11 +657,12 @@ class FileManager:
         if self.card_writer is not None and not ocr_pages:
             try:
                 summary = self.card_writer.write(card)
-            except Exception as exc:
-                raise FileCardError(f"Could not create a summary for {file_path.name}: {exc}") from exc
-            if not isinstance(summary, str) or not summary.strip():
-                raise FileCardError(f"The card writer returned an empty summary for {file_path.name}")
-            card["summary"] = summary.strip()
+                if not isinstance(summary, str) or not summary.strip():
+                    raise ValueError("the summary is empty")
+                card["summary"] = summary.strip()
+            except Exception as exc:               # search works without a summary, so keep the file
+                self.summary_error = str(exc)
+                logger.warning("no summary for %s: %s", file_path.name, exc)
         if chat_id is not None:
             self.library.replace_source_attachment(chat_id, resolved, file_id)
         record, created = self.library.add_file(
@@ -1083,7 +1082,6 @@ class FileManager:
 __all__ = [
     "BRUTE_FORCE_REVISIT_SECTIONS",
     "EmbedWorker",
-    "FileCardError",
     "FileCardWriter",
     "FileManager",
     "FileRetryError",

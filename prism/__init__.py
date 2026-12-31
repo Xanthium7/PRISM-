@@ -16,7 +16,6 @@ from .deciders import (
 from .embedding import EmbeddingError, GemmaEmbedder
 from .files import (
     EmbedWorker,
-    FileCardError,
     FileCardWriter,
     FileManager,
     FileRetryError,
@@ -90,7 +89,6 @@ __all__ = [
     "L4StorageError",
     "DEFAULT_LIBRARY_DB",
     "FileManager",
-    "FileCardError",
     "FileCardWriter",
     "FileRetryError",
     "FileRecord",

@@ -22,7 +22,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from prism import (  # noqa: E402
-    ContextManager, EmbeddingError, FileCardError, FileManager, FileRetryError, GeminiCardWriter, GeminiDecider,
+    ContextManager, EmbeddingError, FileManager, FileRetryError, GeminiCardWriter, GeminiDecider,
     GemmaEmbedder, L1, L1FullError, L2, PageTable, ReaderError, SearchRouter, SearchSegmenter, SessionManager,
     StoreError, TopicIndex, TopicTable)
 from prism.files import REFERENCE_HEADER  # noqa: E402
@@ -224,11 +224,13 @@ class Chat:
             print("  Note: the file title, outline, and opening preview will be sent to Google for a card summary.")
         try:
             record, created = files.upload(cleaned, chat_id=self.sessions.current_id)
-        except (FileCardError, ReaderError, OSError) as exc:
+        except (ReaderError, OSError) as exc:
             print(f"  Could not upload: {exc}")
             return
         verb = "Uploaded" if created else "Already in library; attached"
         print(f"  {verb}: {record.name} — {self._status_label(record)}")
+        if files.summary_error:
+            print(f"  Saved without a summary; search still works. Reason: {files.summary_error[:200]}")
 
     def _cmd_files(self) -> None:
         files = self._require_files()

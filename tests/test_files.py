@@ -17,7 +17,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from prism import (
     ContextManager,
@@ -1264,6 +1264,25 @@ class AcceptanceCriteriaTests(FilesCase):
         self.assertEqual(record.card["summary"], "Records have a seven-year retention period.")
         self.assertEqual(writer.cards[0]["headings"], ["Retention"])
         self.assertIn("Records expire after seven years", writer.cards[0]["preview"])
+
+    def test_upload_goes_on_without_a_summary_when_the_writer_fails(self):
+        for n, outcome in enumerate((RuntimeError("503 high demand"), "  ", None)):
+            md = self.docs / f"rent{n}.md"
+            md.write_text(f"# Rent {n}\nThe deposit is 375 euros.", encoding="utf-8")
+            writer = Mock(provider_name="Google")
+            writer.write.side_effect = [outcome]
+            fm = self.make_files(card_writer=writer)
+            with self.assertLogs("prism.files", "WARNING"):
+                record, created = fm.upload(md, chat_id="chat1")
+            self.assertTrue(created)
+            self.assertTrue(fm.summary_error)
+            self.assertEqual(record.card["summary"], "")
+            self.assertTrue(fm.wait_idle(timeout=10))
+            chosen = fm.select_for_turn("chat1", "deposit euros", l1_max_tokens=1000, l1_used_tokens=0)
+            self.assertIn("375 euros", chosen.prompt_message.content)
+            fm.upload(md, chat_id="chat1")
+            self.assertIsNone(fm.summary_error, "an old problem is not reported again")
+            fm.close()
 
     def test_reference_role_is_configurable_and_gemini_serializes_it_mid_prompt(self):
         txt = self.docs / "reference.txt"
