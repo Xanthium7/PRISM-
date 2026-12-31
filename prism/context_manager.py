@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import deque
 from pathlib import Path
+import uuid
 
 from .deciders import CardWriter, Router, Segmenter
 import logging
@@ -15,6 +16,8 @@ import re
 
 from .models import Message, PageBlock, Topic
 from .deciders.interfaces import SegmentDecision
+from .files import FileManager, FileSelection
+from .pastes import PASTE_REFERENCE_HEADER, PasteManager
 from .storage import L1, L1FullError, L2, L3, PageTable, StorageProtocol, Store, TopicIndex, TopicTable, reset_all
 
 logger = logging.getLogger(__name__)
@@ -60,6 +63,10 @@ class ContextManager:
         load_by_topic: bool = False,       # with L3: load whole topics, best topic score first (GeminiDecider)
         topic_index: TopicIndex | None = None,  # embeddings of the topic cards; share it with the deciders
         store: Store | None = None,        # saves the conversation; an existing one is restored
+        files: FileManager | None = None,  # shared L4 document library (optional)
+        chat_id: str | None = None,        # chat identifier for L4 attachments (defaults to store.conversation_id)
+        enable_pastes: bool = False,       # opt-in L4 paste storage
+        pastes: PasteManager | None = None,
     ):
         self.l1, self.l2, self.l3 = l1, l2, l3
         self.topics = topics
@@ -82,6 +89,8 @@ class ContextManager:
         self._last_hits: set[int] = set()      # the needed pages that L3 search found
         self._top_pages: set[int] = set()      # pages of the most similar topic, not limited by the budget
         self._last_real_message: str | None = None  # last user message that was not a bare follow-up
+        self._prev_file_selection_ids: list[str] = []
+        self._prev_file_selection_query: str = ""
         self._moved_this_turn: set[int] = set()
         self._card_failures = 0                # failed attempts in a row to write a topic card
         self._card_wait = 0                    # messages to let pass before the next attempt
@@ -89,6 +98,14 @@ class ContextManager:
         self.events: list[str] = []
         self.store = store
         self.topic_index = topic_index
+        self.files = files
+        self.pastes = pastes
+        if self.pastes is None and enable_pastes and store is not None and l3 is not None:
+            self.pastes = PasteManager(store, l3)
+        self.chat_id = chat_id or (store.conversation_id if store is not None else "default")
+        self.last_selection: FileSelection | None = None
+        self.last_file_notes: list[str] = []
+        self.last_paste_notes: list[str] = []
         self.save_error: str | None = None     # why the last save failed, or None
         self._closed = False
         if store is not None:
@@ -117,9 +134,30 @@ class ContextManager:
         self._check_open()
         self._moved_this_turn = set()
         msg = Message("user", user_text)
-        if msg.tokens > self.l1.max_tokens:
+        paste_data: tuple[str, str, int] | None = None
+        if self.pastes is not None and msg.tokens > self.l1.max_tokens * 0.30:
+            paste_id = uuid.uuid4().hex
+            paste_data = (paste_id, user_text, msg.tokens)
+            stub_text = (
+                f"[pasted text {paste_id}: about {msg.tokens:,} tokens]\n"
+                f"{user_text[:300]}\n[...]\n{user_text[-300:]}"
+            )
+            stub = Message("user", stub_text)
+            if stub.tokens < msg.tokens:
+                msg = stub
+            else:                                  # with a small L1 the stub can be longer than the message
+                paste_data = None
+        l4_budget_check = self.files is not None or self.pastes is not None
+        effective_msg_limit = (
+            self.l1.max_tokens - self.reply_reserve
+            if l4_budget_check
+            else self.l1.max_tokens
+        )
+        if msg.tokens > effective_msg_limit:
             raise L1FullError(
-                f"User message ({msg.tokens} tokens) exceeds L1 max capacity ({self.l1.max_tokens})")
+                f"User message ({msg.tokens} tokens) "
+                f"{'and reply reserve ' if l4_budget_check else ''}"
+                f"exceeds L1 max capacity ({self.l1.max_tokens})")
 
         self._retry_card()
         self._recent = self._recent_pages() if self.l3 is not None else set()
@@ -137,7 +175,15 @@ class ContextManager:
             open_topic is not None
             and decision.action == "continue"
             and self._open_seq is not None
-            and self.l1.get(self._open_seq).tokens >= self.max_page_tokens
+            and (
+                self.l1.get(self._open_seq).tokens >= self.max_page_tokens
+                or (
+                    (self.files is not None or self.pastes is not None)
+                    and self.reply_reserve > 0
+                    and self.l1.get(self._open_seq).tokens + msg.tokens + self.reply_reserve
+                    > self.l1.max_tokens
+                )
+            )
         )
         will_open_new_page = open_topic is None or decision.action != "continue" or is_split
 
@@ -187,13 +233,145 @@ class ContextManager:
         self._relieve_pressure(scores)
         if self.reply_reserve > 0 and not self._make_room(
                 self.reply_reserve, scores, self._protected(self._last_needed)):
-            self._make_room(self.reply_reserve, scores, self._protected(self._last_needed, recent=False))
+            if not self._make_room(self.reply_reserve, scores, self._protected(self._last_needed, recent=False)) \
+                    and l4_budget_check:
+                # With L4 the reserve is a hard limit, so even needed pages give way.
+                self._make_room(self.reply_reserve, scores, {self._open_seq})
+        # A paste that fits in L1 is sent whole this once, as any message that size would be.
+        send_whole = False
+        if paste_data is not None and paste_data[2] + self.reply_reserve <= self.l1.max_tokens:
+            extra = paste_data[2] - msg.tokens + self.reply_reserve
+            send_whole = (self._make_room(extra, scores, self._protected(self._last_needed))
+                          or self._make_room(extra, scores, self._protected([], recent=False)))
         self._tail.append(msg)
+        previous_message = self._last_real_message
         if not is_bare_followup(user_text):
-            self._last_real_message = user_text
+            self._last_real_message = msg.content
+        if paste_data is not None and self.store is not None and self.pastes is not None:
+            try:
+                self.pastes.enqueue(self.store.add_paste(*paste_data))
+            except Exception as exc:               # like _save: the chat goes on
+                paste_data = None
+                self._log(f"PASTE NOT SAVED: {exc}")
+                logger.warning("PRISM could not save a paste: %s", exc)
         self._save()
         # 6. pages sorted by number with gap markers
-        return self.l1.render()
+        rendered = self.l1.render()
+        if send_whole:
+            whole = rendered[:-1] + [Message("user", user_text)]
+            send_whole = sum(m.tokens for m in whole) + self.reply_reserve <= self.l1.max_tokens
+            rendered = whole if send_whole else rendered
+        injected: list[Message] = []               # reference blocks, in this prompt only
+        self.last_selection = None
+        self.last_file_notes = []
+        self.last_paste_notes = []
+        file_reference_count = 0
+        if self.files is not None:
+            try:
+                rendered_tokens = sum(m.tokens for m in rendered)
+                file_followup = open_topic is not None and is_bare_followup(user_text)
+                topic_section_ids: list[str] = []
+                if (
+                    decision.action == "return"
+                    and decision.topic_id is not None
+                    and self.store is not None
+                    and self.files.config.topic_links_enabled
+                ):
+                    topic_section_ids = [
+                        section_id
+                        for _, section_id, _ in self.store.topic_file_links(decision.topic_id)
+                    ]
+                selection = self.files.select_for_turn(
+                    self.chat_id,
+                    user_text,
+                    l1_max_tokens=self.l1.max_tokens,
+                    l1_used_tokens=max(self.l1.used_tokens, rendered_tokens),
+                    reply_reserve=self.reply_reserve,
+                    same_topic=decision.action == "continue",
+                    previous_message=previous_message,
+                    followup=file_followup,
+                    previous_section_ids=self._prev_file_selection_ids,
+                    topic_section_ids=topic_section_ids,
+                )
+                self._prev_file_selection_ids = [
+                    section.section_id for section in selection.sections
+                    if not section.is_card
+                ]
+                self._prev_file_selection_query = selection.query_used
+                self.last_selection = selection
+                self.last_file_notes = list(selection.status_notes)
+                file_reference_count = len(selection.sections)
+                if selection.prompt_message is not None:
+                    topic_id = self.open_topic_id
+                    if self.store is not None and topic_id is not None:
+                        for section in selection.sections:
+                            if not section.is_card:
+                                self.store.record_topic_file(
+                                    topic_id, section.file_id, section.section_id
+                                )
+                    # Inject just before the user's message for this turn only.
+                    # Never added to L1, PageBlock, L2, L3, or SQLite.
+                    insert_at = max(0, len(rendered) - 1)
+                    rendered.insert(insert_at, selection.prompt_message)
+                    injected.append(selection.prompt_message)
+            except Exception as exc:
+                self._log(f"L4 selection failed: {exc}")
+        if self.pastes is not None:
+            try:
+                available_tokens = (
+                    self.l1.max_tokens
+                    - self.reply_reserve
+                    - sum(message.tokens for message in rendered)
+                )
+                paste_query = (
+                    f"{user_text[:300]} {user_text[-300:]}"
+                    if paste_data is not None
+                    else previous_message or user_text if is_bare_followup(user_text)
+                    else user_text
+                )
+                matches = [] if send_whole else self.pastes.search(
+                    paste_query,
+                    limit=min(2, max(0, 4 - file_reference_count)),
+                )
+                excerpts = []
+                for match in matches:
+                    label = f"[Paste {match.paste_id}, about {match.token_estimate:,} tokens]\n"
+                    prefix = PASTE_REFERENCE_HEADER + "\n"
+                    if excerpts:
+                        prefix += "\n\n".join(excerpts) + "\n\n"
+                    remaining_chars = available_tokens * 4 - len(prefix) - len(label)
+                    if remaining_chars <= 0:
+                        break
+                    excerpt = label + match.text[:remaining_chars]
+                    candidate = prefix + excerpt
+                    while Message("user", candidate).tokens > available_tokens and len(excerpt) > len(label):
+                        excerpt = excerpt[:-4]
+                        candidate = prefix + excerpt
+                    if Message("user", candidate).tokens <= available_tokens:
+                        excerpts.append(excerpt)
+                    if len(excerpt) - len(label) < len(match.text):
+                        break
+                if excerpts:
+                    paste_message = Message(
+                        "user", PASTE_REFERENCE_HEADER + "\n" + "\n\n".join(excerpts)
+                    )
+                    rendered.insert(max(0, len(rendered) - 1), paste_message)
+                    injected.append(paste_message)
+            except Exception as exc:
+                self._log(f"paste retrieval failed: {exc}")
+            self.last_paste_notes = self.pastes.status_notes()
+            if paste_data is not None:
+                self.last_paste_notes.insert(
+                    0,
+                    f"saved paste {paste_data[0][:8]} ({paste_data[2]:,} tokens); "
+                    + ("sent whole now, later only matching excerpts" if send_whole
+                       else "only matching excerpts are sent to the model"),
+                )
+        while injected and sum(m.tokens for m in rendered) + self.reply_reserve > self.l1.max_tokens:
+            block = injected.pop(0)
+            rendered = [m for m in rendered if m is not block]
+            self._log("dropped injected file/paste block to preserve reply reserve")
+        return rendered
 
     def record_reply(self, content: str, role: str = "assistant") -> None:
         """Save the model's reply (or a tool result) into the open page."""
@@ -205,7 +383,11 @@ class ContextManager:
 
     def close(self) -> None:
         """Let go of the saved conversation, so that it can be opened again elsewhere."""
+        if self._closed:
+            return
         self._closed = True
+        if self.pastes is not None:
+            self.pastes.close()
         if self.store is not None:
             self.store.close()
 
@@ -224,6 +406,11 @@ class ContextManager:
             if backup and not self.store.is_empty():
                 saved = self.store.backup()
             self.store.clear()
+        if self.pastes is not None:
+            try:
+                self.pastes.clear()
+            except Exception as exc:               # the saved text is gone, so old entries match nothing
+                self._log(f"paste index could not be cleared: {exc}")
         if self.l3 is not None:
             try:
                 self.l3.clear()
@@ -243,6 +430,11 @@ class ContextManager:
         self._last_hits, self._top_pages, self._recent = set(), set(), set()
         self._last_real_message = self.save_error = None
         self._card_failures = self._card_wait = 0
+        self.last_selection = None
+        self._prev_file_selection_ids = []
+        self._prev_file_selection_query = ""
+        self.last_file_notes = []
+        self.last_paste_notes = []
         self._log("conversation reset")
         return saved
 
@@ -368,6 +560,13 @@ class ContextManager:
             s) for s in topic.page_seqs if s > topic.card.covered_through]
         # Synchronous card write in v1
         topic.card = self.card_writer.write(topic.card, new_pages)
+        if self.store is not None and self.files is not None:
+            entities = list(topic.card.entities)
+            for file_id in self.store.topic_file_ids(topic.id):
+                record = self.files.library.get_file(file_id)
+                if record is not None and record.name not in entities:
+                    entities.append(record.name)
+            topic.card.entities = entities
         if topic.page_seqs:
             topic.card.covered_through = max(topic.page_seqs)
         self._index_topics([topic])
@@ -632,7 +831,10 @@ class ContextManager:
             page = self.l2.get(seq)
             if page.topic_id in full_topics:
                 continue
-            if self._make_room(page.tokens, scores, protected):
+            needed = page.tokens
+            if self.files is not None or self.pastes is not None:
+                needed += self.reply_reserve
+            if self._make_room(needed, scores, protected):
                 self.move(seq, self.l2, self.l1)
             else:
                 self._log(f"no room for page {seq} of topic {page.topic_id}")

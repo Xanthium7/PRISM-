@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
 from ..models import Message, PageBlock
+from .l4 import CHROMA_WRITE_LOCK
 
 Embedder = Callable[[Sequence[str]], Sequence[Sequence[float]]]
 
@@ -89,9 +90,10 @@ def delete_collections(path: str, names: Iterable[str]) -> None:
     """Delete the search copies of the given conversations."""
     client = _client(path)
     existing = {getattr(c, "name", c) for c in client.list_collections()}
-    for name in existing & set(names):
-        client.delete_collection(name)
-    _wipe_deleted_text(path)
+    with CHROMA_WRITE_LOCK:
+        for name in existing & set(names):
+            client.delete_collection(name)
+        _wipe_deleted_text(path)
 
 
 class L3:
@@ -127,36 +129,40 @@ class L3:
         self._last_query: tuple[str, list[list[float]]] | None = None
 
     def _open_collection(self) -> None:
-        self._collection = self._client.get_or_create_collection(
-            name=self._name,
-            metadata={"hnsw:space": "cosine"},
-            embedding_function=None,                           # we always pass embeddings ourselves
-        )
+        with CHROMA_WRITE_LOCK:
+            self._collection = self._client.get_or_create_collection(
+                name=self._name,
+                metadata={"hnsw:space": "cosine"},
+                embedding_function=None,                       # we always pass embeddings ourselves
+            )
 
     # ---- write ----
-    def add(self, page: PageBlock) -> None:
+    def add(self, page: PageBlock, *, store_documents: bool = True) -> None:
         """Index a closed page. Adding the same page again changes nothing."""
         if page.is_open:
             raise ValueError(f"page {page.seq} is open and cannot be indexed")
         chunks = _chunk_page(page, self.chunk_size, self.chunk_overlap)
         if not chunks:
             return
-        self._collection.upsert(
-            ids=[f"{page.seq}-{i}" for i in range(len(chunks))],
-            documents=chunks,
-            metadatas=[{"seq": page.seq, "topic_id": page.topic_id, "print": self._fingerprint(chunks)}
-                       for _ in chunks],
-            embeddings=self._embed(chunks),
-        )
+        embeddings = self._embed(chunks)
+        with CHROMA_WRITE_LOCK:
+            self._collection.upsert(
+                ids=[f"{page.seq}-{i}" for i in range(len(chunks))],
+                documents=chunks if store_documents else ["" for _ in chunks],
+                metadatas=[{"seq": page.seq, "topic_id": page.topic_id, "print": self._fingerprint(chunks)}
+                           for _ in chunks],
+                embeddings=embeddings,
+            )
         self._index = None
 
     def clear(self) -> None:
         """Forget every page."""
-        self._client.delete_collection(self._name)
-        self._index = None
-        self._open_collection()
-        if self._path is not None:
-            _wipe_deleted_text(self._path)
+        with CHROMA_WRITE_LOCK:
+            self._client.delete_collection(self._name)
+            self._index = None
+            self._open_collection()
+            if self._path is not None:
+                _wipe_deleted_text(self._path)
 
     def sync(self, pages: Iterable[PageBlock]) -> int:
         """Make the index match the closed pages given. Returns how many pages were added.
@@ -182,6 +188,31 @@ class L3:
         best = self._page_scores(query)
         ranked = sorted(best.items(), key=lambda kv: (-kv[1], -kv[0]))
         return [(seq, score) for seq, score in ranked if score >= min_score][:limit]
+
+    def search_chunks(self, query: str, min_score: float, limit: int = 10) -> list[tuple[int, int, float]]:
+        """The best chunks as (page seq, chunk number, cosine score). chunk_page gives a chunk's text.
+        Reads the collection every time, so another thread may be adding pages meanwhile."""
+        if not query.strip() or limit <= 0:
+            return []
+        data = self._collection.get(include=["embeddings"])
+        if not data["ids"]:
+            return []
+        embed = getattr(self._embedder, "embed_query", self._embedder)
+        wanted = self._unit(self._np.asarray(embed(self._query_pieces(query)), dtype=float))
+        scores = (self._unit(self._np.asarray(data["embeddings"], dtype=float)) @ wanted.T).max(axis=1)
+        found = [(*map(int, chunk_id.split("-")), float(score))
+                 for chunk_id, score in zip(data["ids"], scores) if score >= min_score]
+        return sorted(found, key=lambda c: (-c[2], -c[0], c[1]))[:limit]
+
+    def chunk_page(self, page: PageBlock) -> list[str]:
+        return _chunk_page(page, self.chunk_size, self.chunk_overlap)
+
+    def _query_pieces(self, query: str) -> list[str]:
+        """MiniLM reads about 256 tokens, so a long query is searched in pieces."""
+        if len(query) <= MAX_QUERY_CHARS:
+            return [query]
+        step = self.chunk_size - self.chunk_overlap
+        return [query[i:i + self.chunk_size] for i in range(0, len(query) - self.chunk_overlap, step)]
 
     def rank(self, query: str, seqs: Iterable[int]) -> list[int]:
         """Order the given pages by similarity to the query. Pages not indexed go last, newest first."""
@@ -211,14 +242,9 @@ class L3:
             seqs = np.array([m["seq"] for m in data["metadatas"]])
             self._index = (seqs, self._unit(np.asarray(data["embeddings"], dtype=float)))
         if self._last_query is None or self._last_query[0] != query:
-            # MiniLM reads about 256 tokens, so a long query is searched in pieces.
-            pieces = [query]
-            if len(query) > MAX_QUERY_CHARS:
-                step = self.chunk_size - self.chunk_overlap
-                pieces = [query[i:i + self.chunk_size] for i in range(0, len(query) - self.chunk_overlap, step)]
             # Some models, such as EmbeddingGemma, embed a question differently from a document.
             embed = getattr(self._embedder, "embed_query", self._embedder)
-            self._last_query = (query, [[float(x) for x in vector] for vector in embed(pieces)])
+            self._last_query = (query, [[float(x) for x in vector] for vector in embed(self._query_pieces(query))])
         seqs, vectors = self._index
         # a chunk's score is its best match with any piece of the query
         scores = (vectors @ self._unit(np.asarray(self._last_query[1], dtype=float)).T).max(axis=1)

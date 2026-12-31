@@ -587,6 +587,14 @@ sessions.delete(chat_id)                      # keeps a backup
 
 Try it: `python chat.py`. It uses EmbeddingGemma, which you download once with `python -m prism.embedding`. Gemini writes the topic cards, so `GEMINI_API_KEY` is needed and **your messages are sent to Google**, also without `--gemini`. Add `--gemini` for real replies, or `--decision` for Gemini Decision. Tests: `python -B -m unittest tests.test_sessions`.
 
+### Documents and long pastes (L4)
+
+`/upload PATH` adds a PDF (also scanned), Word, Excel, CSV, TXT or MD file to a library shared by all chats and attaches it to this one. PRISM indexes it in the background. For each message it adds the best matching sections, at most 35% of L1, with their file and page. They are never saved in the conversation. See also `/files`, `/library`, `/attach`, `/detach`, `/retry` and `/forget`.
+
+A message over 30% of L1 is stored as a paste. It is sent whole once if it fits in L1; later only the parts that match your question are sent. Use `/paste` for text with several lines.
+
+Install the readers with `uv sync`. With `--gemini`, a file's title, outline and first lines are sent to Google for a summary. Design: [`L4_PLAN.md`](L4_PLAN.md). Tests: `python -B -m unittest tests.test_files tests.test_pastes`.
+
 ---
 
 ### `PageTable`

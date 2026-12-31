@@ -11,6 +11,7 @@ Why this model: research/why-gemma-search.md
 from __future__ import annotations
 
 import os
+import threading
 from collections import OrderedDict
 from typing import Any, Sequence
 
@@ -32,11 +33,14 @@ class GemmaEmbedder:
     Calling it embeds documents, so it can be passed to L3 like any other embedder.
     """
 
+    model_id = f"{REPO}@{REVISION}"
+
     def __init__(self, threads: int = 4):
         self._threads = threads
         self._session: Any = None
         self._tokenizer: Any = None
         self._known: OrderedDict[str, Any] = OrderedDict()
+        self._lock = threading.Lock()              # the chat and the L4 workers share one embedder
 
     def __call__(self, texts: Sequence[str]) -> list[Any]:
         return self.embed_documents(texts)
@@ -51,23 +55,26 @@ class GemmaEmbedder:
     # ---- helpers ----
     def _embed(self, prompts: list[str]) -> list[Any]:
         """Unit vectors, in the order given. Texts seen before are not calculated again."""
-        found = {p: self._known[p] for p in prompts if p in self._known}
+        with self._lock:
+            found = {p: self._known[p] for p in prompts if p in self._known}
         missing = sorted({p for p in prompts if p not in found}, key=len)      # similar lengths together
         for i in range(0, len(missing), BATCH):
             batch = missing[i:i + BATCH]
             found.update(zip(batch, self._run(batch)))
-        for p in prompts:
-            self._known[p] = found[p]
-            self._known.move_to_end(p)
-        while len(self._known) > REMEMBER:
-            self._known.popitem(last=False)
+        with self._lock:
+            for p in prompts:
+                self._known[p] = found[p]
+                self._known.move_to_end(p)
+            while len(self._known) > REMEMBER:
+                self._known.popitem(last=False)
         return [found[p] for p in prompts]
 
     def _run(self, prompts: list[str]) -> Any:
         import numpy as np
 
-        if self._session is None:
-            self._load()
+        with self._lock:
+            if self._session is None:
+                self._load()
         encoded = self._tokenizer.encode_batch(prompts)
         vectors = self._session.run(["sentence_embedding"], {
             "input_ids": np.array([e.ids for e in encoded], dtype=np.int64),
